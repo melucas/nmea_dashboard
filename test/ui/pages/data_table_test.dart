@@ -9,6 +9,7 @@ import 'package:nmea_dashboard/state/common.dart';
 import 'package:nmea_dashboard/state/data_element_history.dart';
 import 'package:nmea_dashboard/state/data_set.dart';
 import 'package:nmea_dashboard/state/formatting.dart';
+import 'package:nmea_dashboard/state/parsing/common.dart';
 import 'package:nmea_dashboard/state/settings/alarm.dart';
 import 'package:nmea_dashboard/state/settings/derived_data.dart';
 import 'package:nmea_dashboard/state/settings/network.dart';
@@ -113,6 +114,35 @@ void main() {
       manager.setAlarm(_warning());
       await pumpPage(tester);
       expect(find.text('Warning'), findsOneWidget);
+    });
+
+    testWidgets('Wind layout updates live values, clears invalid data and retains alarms', (
+      tester,
+    ) async {
+      await setUpWith(tester, {});
+      pageSpec = DataPageSpec('Wind', pageSpec.cells, layout: 'wind');
+      await pumpPage(tester);
+      expect(find.text('AWA --'), findsOneWidget);
+      final angle = dataSet.find(Source.network, Property.apparentWindAngle.name)!;
+      final speed = dataSet.find(Source.network, Property.apparentWindSpeed.name)!;
+      await tester.runAsync(() async {
+        angle.updateValue(boundSingleValue(-45.0, Property.apparentWindAngle));
+        speed.updateValue(boundSingleValue(10.0, Property.apparentWindSpeed));
+      });
+      await tester.pump();
+      expect(find.text('AWA 45° P'), findsOneWidget);
+      expect(find.text('19.4'), findsOneWidget);
+      angle.invalidateValue();
+      speed.invalidateValue();
+      await tester.pump();
+      expect(find.text('AWA --'), findsOneWidget);
+      expect(find.text('--'), findsOneWidget);
+      manager.setAlarm(_warning());
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Warning'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      dataSet.dispose();
     });
 
     testWidgets('tapping silence acknowledges warnings and dismisses the dialog', (tester) async {

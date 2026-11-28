@@ -12,6 +12,11 @@ class Parser130306 extends PacketParser {
   List<BoundValue> parse(ByteData payload) {
     _validatePayloadLength(payload, 8);
     final reference = payload.getUint8(5) & 0x07;
+    // References 5/6 are reserved; 7 means unavailable. Neither describes wind
+    // that can safely be classified as apparent or true.
+    if (reference > 4) {
+      return [];
+    }
     final speed = _scaleIfNotNull(_readUint16(payload, 1), 0.01);
     var angle = _scaleIfNotNull(_readUint16(payload, 3), 0.0001 * radiansToDegrees);
 
@@ -32,7 +37,9 @@ class Parser130306 extends PacketParser {
         values.add(boundSingleValue(angle, Property.trueWindDirection));
       } else if (reference == 2 || reference == 3) {
         // Convert boat-referenced angles to signed angle from bow.
-        if (angle > 180.0) angle -= 360.0;
+        if (angle > 180.0) {
+          angle -= 360.0;
+        }
         values.add(
           boundSingleValue(
             angle,

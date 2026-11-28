@@ -24,6 +24,7 @@ import 'package:nmea_dashboard/ui/forms/network_settings.dart';
 import 'package:nmea_dashboard/ui/forms/view_help.dart';
 import 'package:nmea_dashboard/ui/forms/view_log.dart';
 import 'package:nmea_dashboard/ui/theme.dart';
+import 'package:nmea_dashboard/ui/pages/wind.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -104,18 +105,20 @@ class _DataTablePageState extends State<DataTablePage> {
       ),
       drawer: Drawer(child: _DrawerContent()),
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SizedBox.expand(
-              child: _Grid(
-                cells: pageSpec.cells
-                    .map((cellSpec) => createCell(dataSet, cellSpec, standard))
-                    .toList(),
-                numColumns: _decideNumColumns(constraints, pageSpec.cells.length),
+        child: pageSpec.layout == 'wind'
+            ? const WindPageContents()
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  return SizedBox.expand(
+                    child: _Grid(
+                      cells: pageSpec.cells
+                          .map((cellSpec) => createCell(dataSet, cellSpec, standard))
+                          .toList(),
+                      numColumns: _decideNumColumns(constraints, pageSpec.cells.length),
+                    ),
+                  );
+                },
               ),
-            );
-          },
-        ),
       ),
     );
   }

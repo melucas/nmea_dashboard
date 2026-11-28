@@ -832,6 +832,31 @@ void main() {
     );
   });
 
+  test('should ignore wind packets with reserved or unavailable reference', () {
+    for (final reference in [5, 6, 7]) {
+      final message = _testMsg(130306, [0x04, ..._u16(1020), ..._u16(7854), reference, 0xFF, 0xFF]);
+      expect(Nmea2000Parser().parse(message), isEmpty);
+    }
+  });
+
+  test('should parse apparent wind on both sides of the bow', () {
+    for (final (encoded, expected) in [(0, 0.0), (15708, 90.0002), (47124, -89.9994)]) {
+      final message = _testMsg(130306, [0x04, ..._u16(1020), ..._u16(encoded), 0x02, 0xFF, 0xFF]);
+      expect(
+        Nmea2000Parser().parse(message),
+        BoundValueListMatches([
+          boundSingleValue(10.2, Property.apparentWindSpeed),
+          boundSingleValue(expected, Property.apparentWindAngle),
+        ]),
+      );
+    }
+  });
+
+  test('should omit unavailable wind fields without inventing zero values', () {
+    final message = _testMsg(130306, [0x04, 0xFF, 0xFF, 0xFF, 0xFF, 0x02, 0xFF, 0xFF]);
+    expect(Nmea2000Parser().parse(message), isEmpty);
+  });
+
   test('should parse valid true ground referenced wind packet', () {
     final message = _testMsg(130306, [0x04, ..._u16(1020), ..._u16(7854), 0x00, 0xFF, 0xFF]);
     expect(

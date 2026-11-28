@@ -126,7 +126,15 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
           Expanded(
             child: ListView(
               key: ValueKey(_pasteCount),
-              children: [_buildNameField(), _buildSizeField()],
+              children: [
+                _buildNameField(),
+                _buildLayoutField(),
+                _buildSizeField(),
+                if (_layout == 'wind')
+                  const Text(
+                    'Wind uses live network data. Grid cells are retained when switching layouts.',
+                  ),
+              ],
             ),
           ),
           buildSaveButton(
@@ -179,6 +187,23 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
       onSaved: (value) {
         if (value != null) {
           _size = int.parse(value);
+        }
+      },
+    );
+  }
+
+  Widget _buildLayoutField() {
+    return buildDropdownBox<String>(
+      label: 'Layout',
+      items: [
+        DropdownEntry(value: 'grid', text: 'Grid'),
+        DropdownEntry(value: 'wind', text: 'Wind'),
+        if (_layout != 'grid' && _layout != 'wind') DropdownEntry(value: _layout, text: _layout),
+      ],
+      initialValue: _layout,
+      onChanged: (value) {
+        if (value != null) {
+          setState(() => _layout = value);
         }
       },
     );

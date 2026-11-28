@@ -5,6 +5,18 @@ change the data, long hold a cell while the page is being displayed.
 
 # Controls
 
+* **Layout**: Choose the existing numeric **Grid** or a circular **Wind** instrument.
+  Wind shows apparent wind speed in the centre, apparent/true bow-relative pointers
+  labelled A/T, and numeric wind readings. P means port and S means starboard.
+  Missing or stale readings show `--`; unavailable angles have no pointer.
+  It uses existing network wind properties; geographic true wind direction is not
+  used as a bow-relative angle. True wind reference/source selection still needs
+  validation against the boat's instruments. Wind speed initially uses knots.
+  Grid cells and their count are retained when switching layouts, so changing
+  back to Grid restores the configured cells. Existing pages remain Grid unless
+  you change their layout. To add a wind screen, create a page in the Pages menu,
+  give it a name, choose Wind, and save; swipe to it as with any other page.
+
 *  **Page Name**: The name of the page. This name is displayed at the top of the
    screen whenever the page is displayed.
 

@@ -50,6 +50,25 @@ void main() {
       expect(find.text('5'), findsOneWidget);
     });
 
+    testWidgets('selects and saves Wind layout without losing grid cells', (tester) async {
+      final cell = _makeCell();
+      final spec = DataPageSpec('Wind page', [cell]);
+      DataPageSpec? saved;
+      await pumpForm(tester, spec, onCreate: (value) => saved = value);
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Wind').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SAVE'));
+      await tester.pump();
+      expect(saved?.layout, 'wind');
+      expect(saved?.key, spec.key);
+      expect(saved?.cells.single.key, cell.key);
+      final restored = PageSettings.pageFromClipboard(PageSettings.pageToClipboard(saved!));
+      expect(restored?.layout, 'wind');
+      expect(restored?.cells.single.element, cell.element);
+    });
+
     testWidgets('fails to save when name is empty', (tester) async {
       await pumpForm(tester, null);
       await tester.tap(find.text('SAVE'));
