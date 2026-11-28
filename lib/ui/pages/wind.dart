@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:nmea_dashboard/state/common.dart';
 import 'package:nmea_dashboard/state/data_set.dart';
 import 'package:nmea_dashboard/state/values.dart';
+import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:nmea_dashboard/ui/instruments/wind.dart';
 import 'package:provider/provider.dart';
 
@@ -16,6 +17,7 @@ class WindPageContents extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dataSet = context.watch<DataSet>();
+    final showTrueSpeed = context.watch<DataPageSpec>().windCenter == 'trueWindSpeed';
     final properties = [
       Property.apparentWindSpeed,
       Property.apparentWindAngle,
@@ -34,6 +36,7 @@ class WindPageContents extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.all(8),
           child: WindInstrument(
+            showTrueSpeed: showTrueSpeed,
             apparentSpeed: value(0),
             apparentAngle: value(1),
             trueSpeed: value(2),

@@ -22,12 +22,14 @@ class WindInstrument extends StatelessWidget {
   final double? trueSpeed;
   final double? trueAngle;
   final Formatter speedFormatter;
+  final bool showTrueSpeed;
 
   WindInstrument({
     this.apparentSpeed,
     this.apparentAngle,
     this.trueSpeed,
     this.trueAngle,
+    this.showTrueSpeed = false,
     Formatter? speedFormatter,
     super.key,
   }) : speedFormatter = speedFormatter ?? formattersFor(Dimension.speed)['knots']!;
@@ -88,19 +90,18 @@ class WindInstrument extends StatelessWidget {
                     ),
                     SizedBox(
                       width: side * 0.49,
-                      height: side * 0.48,
+                      height: side * 0.34,
                       child: FittedBox(
                         child: DefaultTextStyle(
                           style: theme.textTheme.headlineLarge!,
                           child: Column(
                             children: [
-                              const Text('APPARENT WIND', style: TextStyle(fontSize: 13)),
-                              Text(aws, style: const TextStyle(fontSize: 64)),
+                              Text(
+                                showTrueSpeed ? 'TRUE WIND' : 'APPARENT WIND',
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                              Text(showTrueSpeed ? tws : aws, style: const TextStyle(fontSize: 72)),
                               Text(units, style: const TextStyle(fontSize: 16)),
-                              const SizedBox(height: 12),
-                              Text('AWA $awa', style: const TextStyle(fontSize: 17)),
-                              Text('TWS $tws $units', style: const TextStyle(fontSize: 17)),
-                              Text('TWA $twa', style: const TextStyle(fontSize: 17)),
                             ],
                           ),
                         ),
@@ -201,8 +202,8 @@ class WindPointersPainter extends CustomPainter {
     final center = size.center(Offset.zero);
     final radius = size.shortestSide * 0.47;
     // Different lengths and labels distinguish overlapping pointers without colour.
-    _pointer(canvas, center, radius, trueAngle, Colors.yellow, 'T', 0.66);
-    _pointer(canvas, center, radius, apparentAngle, Colors.orange, 'A', 0.57);
+    _pointer(canvas, center, radius, trueAngle, Colors.yellow, 'T', 0.48);
+    _pointer(canvas, center, radius, apparentAngle, Colors.orange, 'A', 0.60);
   }
 
   void _pointer(
@@ -217,28 +218,29 @@ class WindPointersPainter extends CustomPainter {
     if (angle == null || !angle.isFinite) {
       return;
     }
-    final spread = label == 'T' ? 7.0 : 4.0;
+    final isTrue = label == 'T';
+    final halfWidth = radius * (isTrue ? 0.075 : 0.055);
+    final outer = radius * (isTrue ? 0.91 : 0.80);
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(angle * math.pi / 180);
     final path = Path()
-      ..moveTo(
-        windDialPosition(center, radius * inner, angle).dx,
-        windDialPosition(center, radius * inner, angle).dy,
-      )
-      ..lineTo(
-        windDialPosition(center, radius * 0.96, angle - spread).dx,
-        windDialPosition(center, radius * 0.96, angle - spread).dy,
-      )
-      ..lineTo(
-        windDialPosition(center, radius * 0.96, angle + spread).dx,
-        windDialPosition(center, radius * 0.96, angle + spread).dy,
-      )
+      ..moveTo(0, -radius * inner)
+      ..lineTo(-halfWidth, -outer + radius * 0.075)
+      ..lineTo(-halfWidth, -outer + radius * 0.02)
+      ..lineTo(-halfWidth * 0.65, -outer)
+      ..lineTo(halfWidth * 0.65, -outer)
+      ..lineTo(halfWidth, -outer + radius * 0.02)
+      ..lineTo(halfWidth, -outer + radius * 0.075)
       ..close();
+    canvas.drawShadow(path, Colors.black, radius * 0.012, false);
     canvas.drawPath(path, Paint()..color = color);
     canvas.drawPath(
       path,
       Paint()
         ..color = Colors.black
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
+        ..strokeWidth = radius * 0.006,
     );
     final text = TextPainter(
       text: TextSpan(
@@ -246,17 +248,14 @@ class WindPointersPainter extends CustomPainter {
         style: TextStyle(
           color: Colors.black,
           fontWeight: FontWeight.bold,
-          fontSize: radius * 0.065,
+          fontSize: radius * 0.078,
           fontFamily: fontFamily,
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    text.paint(
-      canvas,
-      windDialPosition(center, radius * (label == 'T' ? 0.92 : 0.79), angle) -
-          Offset(text.width / 2, text.height / 2),
-    );
+    text.paint(canvas, Offset(-text.width / 2, -outer + radius * 0.025));
+    canvas.restore();
   }
 
   @override

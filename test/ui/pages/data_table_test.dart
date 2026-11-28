@@ -15,9 +15,12 @@ import 'package:nmea_dashboard/state/settings/alarm.dart';
 import 'package:nmea_dashboard/state/settings/derived_data.dart';
 import 'package:nmea_dashboard/state/settings/network.dart';
 import 'package:nmea_dashboard/state/settings/page.dart';
+import 'package:nmea_dashboard/state/settings/page_templates.dart';
 import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:nmea_dashboard/state/settings/ui.dart';
+import 'package:nmea_dashboard/state/settings/format.dart';
 import 'package:nmea_dashboard/ui/pages/data_table.dart';
+import 'package:nmea_dashboard/ui/cells/text_cell.dart';
 import 'package:nmea_dashboard/ui/instruments/speed_depth.dart';
 import 'package:nmea_dashboard/ui/instruments/wind.dart';
 import 'package:nmea_dashboard/ui/theme.dart';
@@ -47,6 +50,7 @@ void main() {
     late DataPageSpec pageSpec;
     late PageSettings pageSettings;
     late NetworkSettings networkSettings;
+    late FormatPreferences formatPreferences;
 
     Future<void> setUpWith(WidgetTester tester, Map<String, Object> initialPrefs) async {
       SharedPreferences.setMockInitialValues(initialPrefs);
@@ -58,6 +62,7 @@ void main() {
         manager = AlarmManager();
         alarmSettings = AlarmSettings(prefs);
         uiSettings = UiSettings(prefs);
+        formatPreferences = FormatPreferences(prefs);
         networkSettings = NetworkSettings(prefs);
         dataSet = DataSet(
           NetworkSettings(prefs),
@@ -78,12 +83,13 @@ void main() {
       });
     }
 
-    Future<void> pumpPage(WidgetTester tester) async {
+    Future<void> pumpPage(WidgetTester tester, {bool ignoreOverflow = true}) async {
       // DropdownButtonFormField and the dialog can overflow the narrow test surface,
       // which raises layout assertions we don't care about here.
       final originalOnError = FlutterError.onError;
       FlutterError.onError = (details) {
-        if (details.exception is FlutterError &&
+        if (ignoreOverflow &&
+            details.exception is FlutterError &&
             details.exception.toString().contains('overflowed')) {
           return;
         }
@@ -94,6 +100,7 @@ void main() {
       await tester.pumpWidget(
         MultiProvider(
           providers: [
+            ChangeNotifierProvider<FormatPreferences>.value(value: formatPreferences),
             ChangeNotifierProvider<DataSet>.value(value: dataSet),
             ChangeNotifierProvider<UiSettings>.value(value: uiSettings),
             ChangeNotifierProvider<NetworkSettings>.value(value: networkSettings),
@@ -120,13 +127,66 @@ void main() {
       expect(find.text('Warning'), findsOneWidget);
     });
 
+    testWidgets('side layouts fit landscape and portrait without overflow', (tester) async {
+      await setUpWith(tester, {});
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final size in [const Size(1280, 800), const Size(800, 1280), const Size(800, 600)]) {
+        tester.view.physicalSize = size;
+        for (final template in PageTemplate.values) {
+          if (template == PageTemplate.wind || template == PageTemplate.multiWind) {
+            continue;
+          }
+          pageSpec = template.createPage();
+          await pumpPage(tester, ignoreOverflow: false);
+          expect(tester.takeException(), isNull);
+          expect(find.byType(NotFoundCell), findsNothing);
+          expect(find.byType(UnsupportedCell), findsNothing);
+        }
+      }
+      await tester.pumpWidget(const SizedBox());
+      dataSet.dispose();
+    });
+
+    testWidgets('side readouts use live editable cells and preserve the centre choice', (
+      tester,
+    ) async {
+      await setUpWith(tester, {});
+      final template = PageTemplate.sailing.createPage();
+      pageSpec = DataPageSpec(
+        'Sailing',
+        pageSpec.cells,
+        layout: 'windReadouts',
+        windCells: template.windCells,
+        windCenter: 'trueWindSpeed',
+      );
+      pageSettings.setPage(pageSpec);
+      await pumpPage(tester);
+      final speed = dataSet.find(Source.network, Property.speedThroughWater.name)!;
+      await tester.runAsync(() async {
+        speed.updateValue(boundSingleValue(3.0, Property.speedThroughWater));
+      });
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('5.8'), findsOneWidget);
+      expect(find.text('TRUE WIND'), findsOneWidget);
+      await tester.longPress(find.text('5.8'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Edit cell'), findsOneWidget);
+      speed.invalidateValue();
+      await tester.pumpWidget(const SizedBox());
+      dataSet.dispose();
+    });
+
     testWidgets('Wind layout updates live values, clears invalid data and retains alarms', (
       tester,
     ) async {
       await setUpWith(tester, {});
       pageSpec = DataPageSpec('Wind', pageSpec.cells, layout: 'wind');
       await pumpPage(tester);
-      expect(find.text('AWA --'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('.*angle --.*')), findsOneWidget);
       final angle = dataSet.find(Source.network, Property.apparentWindAngle.name)!;
       final speed = dataSet.find(Source.network, Property.apparentWindSpeed.name)!;
       await tester.runAsync(() async {
@@ -134,12 +194,12 @@ void main() {
         speed.updateValue(boundSingleValue(10.0, Property.apparentWindSpeed));
       });
       await tester.pump();
-      expect(find.text('AWA 45° P'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('.*angle 45° P.*')), findsOneWidget);
       expect(find.text('19.4'), findsOneWidget);
       angle.invalidateValue();
       speed.invalidateValue();
       await tester.pump();
-      expect(find.text('AWA --'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('.*angle --.*')), findsOneWidget);
       expect(find.text('--'), findsOneWidget);
       manager.setAlarm(_warning());
       await tester.pump();

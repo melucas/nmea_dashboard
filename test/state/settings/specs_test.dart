@@ -8,6 +8,39 @@ import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test(
+    'side readouts survive layout changes and clipboard serialization independently of grid',
+    () {
+      final grid = DataCellSpec('network', 'heading', 'current', 'mag');
+      final spec = DataPageSpec(
+        'Side',
+        [grid],
+        layout: 'windReadouts',
+        windCells: [DataCellSpec('network', 'speedThroughWater', 'current', 'knots')],
+      );
+      expect(spec.windCells!.length, 8);
+      final changed = DataPageSpec('Grid', spec.cells, windCells: spec.windCells);
+      final restored = DataPageSpec.fromJson(json.decode(json.encode(changed.toJson())));
+      expect(restored.layout, 'grid');
+      expect(restored.cells.single.element, 'heading');
+      expect(restored.windCells!.first.element, 'speedThroughWater');
+      expect(restored.windCells!.last.source, 'unset');
+      expect(DataPageSpec('Legacy', []).toJson().containsKey('windCells'), isFalse);
+    },
+  );
+
+  test('round trips wind centre selection for both instrument layouts', () {
+    for (final layout in ['wind', 'multiWind']) {
+      final spec = DataPageSpec('Wind', [], layout: layout, windCenter: 'trueWindSpeed');
+      final restored = DataPageSpec.fromJson(json.decode(json.encode(spec.toJson())));
+      expect(restored.windCenter, 'trueWindSpeed');
+      expect(restored.layout, layout);
+    }
+    final legacy = DataPageSpec.fromJson({'name': 'Old', 'cells': []});
+    expect(legacy.windCenter, isNull);
+    expect(legacy.toJson().containsKey('windCenter'), isFalse);
+  });
+
   test('should round trip optional MultiWind settings without changing grid cells', () {
     final spec = DataPageSpec(
       'Dual',

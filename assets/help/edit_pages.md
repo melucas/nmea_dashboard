@@ -25,3 +25,15 @@ At the top right there are four buttons:
 3.  **Reset to default**. Tapping this replaces the current pages and their data
     with the default settings.
 4.  **Help**. Displays this text.
+
+# Ready-to-use pages
+
+Choose **Add from template**, then Wind, Speed/depth + Wind, Sailing or
+Navigation. The page opens in the editor; change its name/options and Save
+to add it. Back cancels without adding anything. Each saved template is an
+independent, editable copy and does not replace existing pages. You can add
+the same template more than once and customize each copy.
+
+Templates are bundled with the application and work offline. Updates do not
+overwrite your saved pages. Reset to defaults still replaces the complete
+page list with the original defaults; use Add from template to add one page.

@@ -68,6 +68,8 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
   late int _size;
   late List<DataCellSpec> _cells;
   MultiWindSpec? _multiWind;
+  String? _windCenter;
+  List<DataCellSpec>? _windCells;
   // Incremented on each paste to force all fields to rebuild from the new state.
   int _pasteCount = 0;
 
@@ -78,6 +80,8 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
     _size = widget._pageSpec.cells.length;
     _cells = widget._pageSpec.cells;
     _multiWind = widget._pageSpec.multiWind;
+    _windCenter = widget._pageSpec.windCenter;
+    _windCells = widget._pageSpec.windCells;
     super.initState();
   }
 
@@ -99,7 +103,14 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
     }
     formKey.currentState!.save();
     return PageSettings.pageToClipboard(
-      DataPageSpec(_name, _resizedCells(), layout: _layout, multiWind: _savedMultiWind),
+      DataPageSpec(
+        _name,
+        _resizedCells(),
+        layout: _layout,
+        multiWind: _savedMultiWind,
+        windCenter: _windCenter,
+        windCells: _windCells,
+      ),
     );
   }
 
@@ -116,6 +127,8 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
       _size = spec.cells.length;
       _cells = spec.cells;
       _multiWind = spec.multiWind;
+      _windCenter = spec.windCenter;
+      _windCells = spec.windCells;
       _pasteCount++;
     });
     return null;
@@ -135,9 +148,30 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
               children: [
                 _buildNameField(),
                 _buildLayoutField(),
-                if (_layout != 'wind' && _layout != 'multiWind') _buildSizeField(),
+                if (_layout != 'wind' && _layout != 'multiWind' && _layout != 'windReadouts')
+                  _buildSizeField(),
                 if (_layout == 'multiWind') ..._buildMultiWindFields(),
-                if (_layout == 'wind' || _layout == 'multiWind')
+                if (_layout == 'windReadouts')
+                  const Text(
+                    'Four readouts per side. Long press a readout on the page to select its data.',
+                  ),
+                if (_layout == 'wind' || _layout == 'multiWind' || _layout == 'windReadouts')
+                  buildDropdownBox<String>(
+                    label: 'Wind centre value',
+                    items: [
+                      DropdownEntry(value: 'apparentWindSpeed', text: 'Apparent wind speed (AWS)'),
+                      DropdownEntry(value: 'trueWindSpeed', text: 'True wind speed (TWS)'),
+                    ],
+                    initialValue: _windCenter == 'trueWindSpeed'
+                        ? 'trueWindSpeed'
+                        : 'apparentWindSpeed',
+                    onChanged: (value) {
+                      setState(() {
+                        _windCenter = value;
+                      });
+                    },
+                  ),
+                if (_layout == 'wind' || _layout == 'multiWind' || _layout == 'windReadouts')
                   const Text(
                     'Instruments use live network data. Grid cells are retained when switching layouts.',
                   ),
@@ -153,6 +187,8 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
                   _resizedCells(),
                   layout: _layout,
                   multiWind: _savedMultiWind,
+                  windCenter: _windCenter,
+                  windCells: _windCells,
                   key: widget._pageSpec.key,
                 ),
               );
@@ -211,8 +247,12 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
       items: [
         DropdownEntry(value: 'grid', text: 'Grid'),
         DropdownEntry(value: 'wind', text: 'Wind'),
+        DropdownEntry(value: 'windReadouts', text: 'Wind + side readouts'),
         DropdownEntry(value: 'multiWind', text: 'Speed/depth + Wind'),
-        if (_layout != 'grid' && _layout != 'wind' && _layout != 'multiWind')
+        if (_layout != 'grid' &&
+            _layout != 'wind' &&
+            _layout != 'multiWind' &&
+            _layout != 'windReadouts')
           DropdownEntry(value: _layout, text: _layout),
       ],
       initialValue: _layout,

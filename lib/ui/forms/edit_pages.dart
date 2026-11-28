@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:nmea_dashboard/state/settings/clipboard.dart';
 import 'package:nmea_dashboard/state/settings/page.dart';
+import 'package:nmea_dashboard/state/settings/page_templates.dart';
 import 'package:provider/provider.dart';
 
 import 'package:nmea_dashboard/state/settings/specs.dart';
@@ -103,7 +104,42 @@ class _EditPagesContent extends StatelessWidget {
         specs.insert(newIndex, moved);
         settings.replacePages(specs);
       },
-      footer: _buildAddPageTile(context, settings),
+      footer: Column(
+        children: [
+          _buildAddPageTile(context, settings),
+          buildStaticTile(
+            context: context,
+            title: 'Add from template',
+            icon: const Icon(Icons.dashboard_customize_outlined),
+            onTap: () async {
+              final template = await showDialog<PageTemplate>(
+                context: context,
+                builder: (context) => SimpleDialog(
+                  title: const Text('Add from template'),
+                  children: [
+                    for (final template in PageTemplate.values)
+                      SimpleDialogOption(
+                        onPressed: () => Navigator.pop(context, template),
+                        child: ListTile(
+                          title: Text(template.title),
+                          subtitle: Text(template.description),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+              if (template != null && context.mounted) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        EditPagePage(pageSpec: template.createPage(), onCreate: settings.setPage),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
+      ),
       children: tiles,
     );
   }

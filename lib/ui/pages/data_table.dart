@@ -25,6 +25,7 @@ import 'package:nmea_dashboard/ui/forms/view_help.dart';
 import 'package:nmea_dashboard/ui/forms/view_log.dart';
 import 'package:nmea_dashboard/ui/theme.dart';
 import 'package:nmea_dashboard/ui/pages/wind.dart';
+import 'package:nmea_dashboard/ui/pages/wind_readouts.dart';
 import 'package:nmea_dashboard/ui/pages/multi_wind.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -106,7 +107,9 @@ class _DataTablePageState extends State<DataTablePage> {
       ),
       drawer: Drawer(child: _DrawerContent()),
       body: SafeArea(
-        child: pageSpec.layout == 'wind'
+        child: pageSpec.layout == 'windReadouts'
+            ? const WindReadoutsPageContents()
+            : pageSpec.layout == 'wind'
             ? const WindPageContents()
             : pageSpec.layout == 'multiWind'
             ? const MultiWindPageContents()

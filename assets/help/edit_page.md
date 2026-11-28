@@ -1,14 +1,15 @@
 This form lets you change the basic properties of a data page.
 
-Note that you can't change which data the page displays using this form. To
-change the data, long hold a cell while the page is being displayed.
+For Grid pages, long hold a cell while the page is displayed to choose its data.
+For instrument layouts, use the controls below.
 
 # Controls
 
 * **Layout**: Choose the existing numeric **Grid**, a circular **Wind** instrument,
-  or **Speed/depth + Wind** for two instruments side by side in landscape.
-  Wind shows apparent wind speed in the centre, apparent/true bow-relative pointers
-  labelled A/T, and numeric wind readings. P means port and S means starboard.
+  **Speed/depth + Wind** for two instruments side by side in landscape,
+  or **Wind + side readouts** for a wind dial between two columns of four cells.
+  Wind shows one large speed in the centre and apparent/true bow-relative pointers
+  labelled A/T.
   Missing or stale readings show `--`; unavailable angles have no pointer.
   It uses existing network wind properties; geographic true wind direction is not
   used as a bow-relative angle. True wind reference/source selection still needs
@@ -17,6 +18,12 @@ change the data, long hold a cell while the page is being displayed.
   back to Grid restores the configured cells. Existing pages remain Grid unless
   you change their layout. To add a wind screen, create a page in the Pages menu,
   give it a name, choose Wind, and save; swipe to it as with any other page.
+
+* **Wind centre value** (all wind layouts): Choose apparent wind
+  speed (AWS) or true wind speed (TWS). The centre shows its label, value and
+  units. This is saved per page and included in clipboard copies. Choosing a
+  centre value does not change either pointer. Missing selected data shows
+  `--` even when the other wind speed is available.
 
 * **Top value** (Speed/depth + Wind): Choose boat speed or depth as the larger
   top reading. The other reading appears below it. Boat speed is speed through
@@ -59,3 +66,18 @@ At the top right there are three buttons:
     with a page from the clipboard. The contents of the clipboard must have
     been created using the "copy to clipboard" button on this form.
 3.  **Help**. Displays this text.
+
+# Wind side readouts
+
+Wind + side readouts has four cells on the left and four on the right.
+Long press any cell to choose its data and units, just like a Grid cell.
+Its cell selections are saved separately from Grid cells and retained when
+switching layouts. In portrait, both columns appear below the wind dial.
+The side cells retain the existing Grid formatting and alarm colours.
+
+To start with configured readings, open Pages and choose Add from template.
+Sailing includes STW, depth below transducer, magnetic heading, SOG, TWS,
+AWA, TWA and wind VMG. Navigation includes SOG, true COG, magnetic heading,
+depth below transducer, waypoint range, true waypoint bearing, cross-track
+error and GPS position. These are live fields; availability depends on the
+received data. Navigation uses a wind dial, not a heading compass.

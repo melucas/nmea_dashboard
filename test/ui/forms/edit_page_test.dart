@@ -33,6 +33,24 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('selects and saves true wind centre value', (tester) async {
+      DataPageSpec? saved;
+      await pumpForm(
+        tester,
+        DataPageSpec('Wind', [], layout: 'wind'),
+        onCreate: (value) => saved = value,
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('True wind speed (TWS)').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SAVE'));
+      await tester.pump();
+      expect(saved?.windCenter, 'trueWindSpeed');
+      final restored = PageSettings.pageFromClipboard(PageSettings.pageToClipboard(saved!));
+      expect(restored?.windCenter, 'trueWindSpeed');
+    });
+
     testWidgets('shows title', (tester) async {
       await pumpForm(tester, null);
       expect(find.text('Edit page'), findsOneWidget);

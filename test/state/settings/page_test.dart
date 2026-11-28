@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nmea_dashboard/state/settings/page.dart';
+import 'package:nmea_dashboard/state/settings/page_templates.dart';
 import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,6 +32,29 @@ void main() {
       'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle',
       (_) async => const StandardMessageCodec().encodeMessage(<Object?>[null]),
     );
+  });
+
+  test('template copies and edited side cells persist without replacing existing pages', () async {
+    final prefs = await _prefs();
+    final settings = PageSettings(prefs, _pageJson1);
+    final original = settings.dataPageSpecs.single;
+    final first = PageTemplate.sailing.createPage();
+    final second = PageTemplate.sailing.createPage();
+    expect(first.key, isNot(second.key));
+    expect(first.windCells!.first.key, isNot(second.windCells!.first.key));
+    settings.setPage(first);
+    settings.setPage(second);
+    final cell = first.windCells!.first;
+    settings.updateCell(
+      DataCellSpec('network', 'depthUncalibrated', 'current', 'feet', key: cell.key),
+    );
+    expect(second.windCells!.first.element, 'speedThroughWater');
+    expect(settings.lookupByKey(original.key), same(original));
+    final restored = PageSettings(prefs, _pageJson1);
+    expect(restored.dataPageSpecs.length, 3);
+    expect(restored.dataPageSpecs.elementAt(1).windCells!.first.format, 'feet');
+    expect(restored.dataPageSpecs.elementAt(2).windCells!.first.element, 'speedThroughWater');
+    expect(restored.dataPageSpecs.first.cells.single.element, 'depth');
   });
 
   test('loads defaults when prefs are empty', () async {

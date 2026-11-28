@@ -55,6 +55,32 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('adds an editable template and cancel leaves pages unchanged', (tester) async {
+      final original = DataPageSpec('Existing', []);
+      pageSettings.setPage(original);
+      await pumpPage(tester);
+      await tester.tap(find.text('Add from template'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sailing'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit page'), findsOneWidget);
+      expect(pageSettings.dataPageSpecs.length, 1);
+      await tester.tap(find.text('SAVE'));
+      await tester.pumpAndSettle();
+      expect(pageSettings.dataPageSpecs.length, 2);
+      expect(pageSettings.lookupByKey(original.key), same(original));
+      final added = pageSettings.dataPageSpecs.last;
+      expect(added.layout, 'windReadouts');
+      expect(added.windCells!.length, 8);
+      await tester.tap(find.text('Add from template'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Wind').last);
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(pageSettings.dataPageSpecs.length, 2);
+    });
+
     testWidgets('shows title and add page tile', (tester) async {
       await pumpPage(tester);
       expect(find.text('Edit pages'), findsOneWidget);

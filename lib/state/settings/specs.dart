@@ -114,6 +114,14 @@ class DataPageSpec extends ChangeNotifier {
   @JsonKey(includeIfNull: false)
   final MultiWindSpec? multiWind;
 
+  /// Centre wind reading; absent or unknown values use apparent wind speed.
+  @JsonKey(includeIfNull: false)
+  final String? windCenter;
+
+  /// Four readouts per side, ordered down the left then down the right.
+  @JsonKey(includeIfNull: false)
+  final List<DataCellSpec>? windCells;
+
   /// A map from a CellKey to the list index for fast lookup.
   @JsonKey(includeToJson: false, includeFromJson: false)
   final Map<SpecKey, int> _cellMap;
@@ -121,9 +129,23 @@ class DataPageSpec extends ChangeNotifier {
   /// The data to display in the table
   final List<DataCellSpec> cells;
 
-  DataPageSpec(this.name, this.cells, {this.layout = 'grid', this.multiWind, SpecKey? key})
-    : key = key ?? SpecKey.make(),
-      _cellMap = {} {
+  DataPageSpec(
+    this.name,
+    this.cells, {
+    this.layout = 'grid',
+    this.multiWind,
+    this.windCenter,
+    List<DataCellSpec>? windCells,
+    SpecKey? key,
+  }) : windCells = layout == 'windReadouts'
+           ? [
+               ...?windCells,
+               for (int i = windCells?.length ?? 0; i < 8; i++)
+                 DataCellSpec('unset', '', 'current', ''),
+             ]
+           : windCells,
+       key = key ?? SpecKey.make(),
+       _cellMap = {} {
     for (int i = 0; i < cells.length; i++) {
       _cellMap[cells[i].key] = i;
     }
@@ -131,11 +153,17 @@ class DataPageSpec extends ChangeNotifier {
 
   /// Returns true iff the page contains the supplied cellKey.
   bool containsCell(SpecKey cellKey) {
-    return _cellMap[cellKey] != null;
+    return _cellMap[cellKey] != null || (windCells?.any((c) => c.key == cellKey) ?? false);
   }
 
   /// Updates the supplied specification, assuming its key was already present.
   void updateCell(DataCellSpec cellSpec) {
+    final windIndex = windCells?.indexWhere((c) => c.key == cellSpec.key) ?? -1;
+    if (windIndex >= 0) {
+      windCells![windIndex] = cellSpec;
+      notifyListeners();
+      return;
+    }
     final idx = _cellMap[cellSpec.key];
     if (idx == null) {
       _log.warning('Could not find cell to update ${cellSpec.key}');

@@ -37,21 +37,21 @@ void main() {
         WindInstrument(apparentSpeed: 10, apparentAngle: -45, trueSpeed: 5, trueAngle: 90),
       );
       expect(find.text('19.4'), findsOneWidget);
-      expect(find.text('AWA 45° P'), findsOneWidget);
-      expect(find.text('TWA 90° S'), findsOneWidget);
-      expect(find.text('TWS 9.7 kt'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('.*angle 45° P.*')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('.*angle 90° S.*')), findsOneWidget);
+      expect(find.text('9.7'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('distinguishes zero wind from missing wind', (tester) async {
       await pumpInstrument(tester, WindInstrument(apparentSpeed: 0, apparentAngle: 0));
       expect(find.text('0.0'), findsOneWidget);
-      expect(find.text('AWA 0°'), findsOneWidget);
-      expect(find.text('TWS -- kt'), findsOneWidget);
-      expect(find.text('TWA --'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('.*angle 0°.*')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('.*True wind speed -- kt.*')), findsOneWidget);
+      expect(find.text('TRUE WIND'), findsNothing);
       await pumpInstrument(tester, WindInstrument());
       expect(find.text('--'), findsOneWidget);
-      expect(find.text('AWA --'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('.*angle --.*')), findsOneWidget);
       final painters = tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
           .map((widget) => widget.painter)
@@ -72,8 +72,8 @@ void main() {
       );
       expect(find.text('10.0'), findsOneWidget);
       expect(find.text('m/s'), findsOneWidget);
-      expect(find.text('AWA 45° P'), findsOneWidget);
-      expect(find.text('TWA 90° S'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('.*angle 45° P.*')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('.*angle 90° S.*')), findsOneWidget);
     });
 
     testWidgets('treats nonfinite data as unavailable', (tester) async {
@@ -86,7 +86,7 @@ void main() {
         ),
       );
       expect(find.text('--'), findsOneWidget);
-      expect(find.text('AWA --'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('.*angle --.*')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -119,6 +119,33 @@ void main() {
         expect(actual.width, actual.height);
         expect(actual.width, lessThanOrEqualTo(size.shortestSide));
         expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('selects true speed without changing pointers or falling back to AWS', (
+      tester,
+    ) async {
+      for (final speed in [5.0, null]) {
+        await pumpInstrument(
+          tester,
+          WindInstrument(
+            apparentSpeed: 10,
+            trueSpeed: speed,
+            apparentAngle: -45,
+            trueAngle: -60,
+            showTrueSpeed: true,
+          ),
+        );
+        expect(find.text('TRUE WIND'), findsOneWidget);
+        expect(find.text(speed == null ? '--' : '9.7'), findsOneWidget);
+        expect(find.text('19.4'), findsNothing);
+        final pointer = tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .map((widget) => widget.painter)
+            .whereType<WindPointersPainter>()
+            .single;
+        expect(pointer.apparentAngle, -45);
+        expect(pointer.trueAngle, -60);
       }
     });
 
