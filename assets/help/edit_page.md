@@ -5,7 +5,8 @@ change the data, long hold a cell while the page is being displayed.
 
 # Controls
 
-* **Layout**: Choose the existing numeric **Grid** or a circular **Wind** instrument.
+* **Layout**: Choose the existing numeric **Grid**, a circular **Wind** instrument,
+  or **Speed/depth + Wind** for two instruments side by side in landscape.
   Wind shows apparent wind speed in the centre, apparent/true bow-relative pointers
   labelled A/T, and numeric wind readings. P means port and S means starboard.
   Missing or stale readings show `--`; unavailable angles have no pointer.
@@ -16,6 +17,26 @@ change the data, long hold a cell while the page is being displayed.
   back to Grid restores the configured cells. Existing pages remain Grid unless
   you change their layout. To add a wind screen, create a page in the Pages menu,
   give it a name, choose Wind, and save; swipe to it as with any other page.
+
+* **Top value** (Speed/depth + Wind): Choose boat speed or depth as the larger
+  top reading. The other reading appears below it. Boat speed is speed through
+  water (STW), not speed over ground (SOG).
+
+* **Boat speed units / Depth units**: Choose each numeric field's units
+  independently. Wind readouts continue to use knots.
+
+* **Depth reference**: **Below transducer** displays the raw network depth.
+  **Network offset** displays the depth-plus-offset property already decoded
+  from the network, without applying the offset a second time. Confirm whether
+  the instrument's offset represents keel or waterline before using it.
+  Missing or stale values show `--`.
+
+The dual layout retains the menu, swipe navigation and alarm notifications.
+It stacks its panels in portrait. Page layout, order, units and depth reference
+are saved locally and included when copying a page to the clipboard. Switching
+back to Grid restores its cells. A wind-only replay cannot supply boat speed or
+depth: use a recording containing PGNs 128259 and 128267 as well as 130306, such
+as the project `Data/log.txt`, to test all readings.
 
 *  **Page Name**: The name of the page. This name is displayed at the top of the
    screen whenever the page is displayed.

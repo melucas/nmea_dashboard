@@ -497,8 +497,15 @@ abstract class StatefulFormState<T extends StatefulWidget> extends State<T> {
         value: item.value,
         child: Row(
           children: [
-            const Expanded(child: SizedBox()),
-            Text(item.text, style: itemStyle),
+            Expanded(
+              child: Text(
+                item.text,
+                style: itemStyle,
+                textAlign: TextAlign.right,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       );

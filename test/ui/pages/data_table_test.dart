@@ -8,6 +8,7 @@ import 'package:nmea_dashboard/state/alarms.dart';
 import 'package:nmea_dashboard/state/common.dart';
 import 'package:nmea_dashboard/state/data_element_history.dart';
 import 'package:nmea_dashboard/state/data_set.dart';
+import 'package:nmea_dashboard/state/data_element.dart';
 import 'package:nmea_dashboard/state/formatting.dart';
 import 'package:nmea_dashboard/state/parsing/common.dart';
 import 'package:nmea_dashboard/state/settings/alarm.dart';
@@ -17,6 +18,9 @@ import 'package:nmea_dashboard/state/settings/page.dart';
 import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:nmea_dashboard/state/settings/ui.dart';
 import 'package:nmea_dashboard/ui/pages/data_table.dart';
+import 'package:nmea_dashboard/ui/instruments/speed_depth.dart';
+import 'package:nmea_dashboard/ui/instruments/wind.dart';
+import 'package:nmea_dashboard/ui/theme.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -141,6 +145,119 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.text('Warning'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      dataSet.dispose();
+    });
+
+    testWidgets(
+      'dual layout uses STW and selected depth basis, clears missing data and retains alarms',
+      (tester) async {
+        tester.view.physicalSize = const Size(1024, 600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await setUpWith(tester, {});
+        pageSpec = DataPageSpec(
+          'Dual',
+          pageSpec.cells,
+          layout: 'multiWind',
+          multiWind: const MultiWindSpec(depthOnTop: true, depthFormat: 'feet'),
+        );
+        final speed = dataSet.find(Source.network, Property.speedThroughWater.name)!;
+        final depth = dataSet.find(Source.network, Property.depthUncalibrated.name)!;
+        final offsetDepth = dataSet.find(Source.network, Property.depthWithOffset.name)!;
+        await tester.runAsync(() async {
+          speed.updateValue(boundSingleValue(3.0, Property.speedThroughWater));
+          depth.updateValue(boundSingleValue(10.0, Property.depthUncalibrated));
+          offsetDepth.updateValue(boundSingleValue(11.0, Property.depthWithOffset));
+          dataSet
+              .find(Source.network, Property.speedOverGround.name)!
+              .updateValue(boundSingleValue(20.0, Property.speedOverGround));
+        });
+        await pumpPage(tester);
+        expect(find.text('5.8'), findsOneWidget);
+        expect(find.text('32.8'), findsOneWidget);
+        expect(find.text('36.1'), findsNothing);
+        expect(find.text('38.9'), findsNothing);
+        expect(find.text('ft · below transducer'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.byKey(const ValueKey('depthReadout'))).dy,
+          lessThan(tester.getTopLeft(find.byKey(const ValueKey('speedReadout'))).dy),
+        );
+        expect(
+          tester.getTopLeft(find.byType(StackedSpeedDepthInstrument)).dx,
+          lessThan(tester.getTopLeft(find.byType(WindInstrument)).dx),
+        );
+
+        pageSpec = DataPageSpec(
+          'Dual',
+          pageSpec.cells,
+          layout: 'multiWind',
+          multiWind: const MultiWindSpec(depthFormat: 'feet', depthWithOffset: true),
+        );
+        await pumpPage(tester);
+        expect(find.text('36.1'), findsOneWidget);
+        expect(find.text('ft · network offset'), findsOneWidget);
+        // The offset property is already calibrated by the decoder; no second
+        // offset is added by the layout.
+        expect(find.text('39.4'), findsNothing);
+        speed.invalidateValue();
+        offsetDepth.invalidateValue();
+        await tester.pump();
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('speedReadout')),
+            matching: find.text('--'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('depthReadout')),
+            matching: find.text('--'),
+          ),
+          findsOneWidget,
+        );
+        if (offsetDepth is! WithAlarms) {
+          fail('Depth must retain its existing alarm support');
+        }
+        offsetDepth.alarmState.set(AlarmLevel.warning);
+        await tester.pump();
+        final instrument = tester.widget<StackedSpeedDepthInstrument>(
+          find.byType(StackedSpeedDepthInstrument),
+        );
+        expect(
+          instrument.depthBackground,
+          createThemeData(uiSettings, alarm: AlarmLevel.warning).colorScheme.surface,
+        );
+        manager.setAlarm(_warning());
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('Warning'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        dataSet.dispose();
+      },
+    );
+
+    testWidgets('dual layout fits portrait and tolerates unknown saved formats', (tester) async {
+      tester.view.physicalSize = const Size(600, 1024);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await setUpWith(tester, {});
+      pageSpec = DataPageSpec(
+        'Portrait',
+        pageSpec.cells,
+        layout: 'multiWind',
+        multiWind: const MultiWindSpec(speedFormat: 'unknown', depthFormat: 'unknown'),
+      );
+      await pumpPage(tester);
+      expect(find.text('kt · through water'), findsOneWidget);
+      expect(find.text('m · below transducer'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.byType(StackedSpeedDepthInstrument)).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byType(WindInstrument)).dy),
+      );
       await tester.pumpWidget(const SizedBox());
       dataSet.dispose();
     });

@@ -69,6 +69,48 @@ void main() {
       expect(restored?.cells.single.element, cell.element);
     });
 
+    testWidgets('saves dual layout options and retains cells when changed back to Grid', (
+      tester,
+    ) async {
+      final cell = _makeCell();
+      DataPageSpec? saved;
+      await pumpForm(tester, DataPageSpec('Dual', [cell]), onCreate: (value) => saved = value);
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Speed/depth + Wind').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<bool>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Depth').last);
+      await tester.pumpAndSettle();
+      final depthUnits = find.byType(DropdownButtonFormField<String>).at(2);
+      await tester.ensureVisible(depthUnits);
+      await tester.tap(depthUnits);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('feet').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SAVE'));
+      await tester.pump();
+      expect(saved?.layout, 'multiWind');
+      expect(saved?.multiWind?.depthOnTop, true);
+      expect(saved?.multiWind?.depthFormat, 'feet');
+      expect(saved?.cells.single.key, cell.key);
+
+      final copied = PageSettings.pageFromClipboard(PageSettings.pageToClipboard(saved!))!;
+      expect(copied.multiWind?.depthOnTop, true);
+      await tester.pumpWidget(const SizedBox());
+      await pumpForm(tester, copied, onCreate: (value) => saved = value);
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Grid').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SAVE'));
+      await tester.pump();
+      expect(saved?.layout, 'grid');
+      expect(saved?.cells.single.element, cell.element);
+      expect(saved?.multiWind?.depthOnTop, true);
+    });
+
     testWidgets('fails to save when name is empty', (tester) async {
       await pumpForm(tester, null);
       await tester.tap(find.text('SAVE'));

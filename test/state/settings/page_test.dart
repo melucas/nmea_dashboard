@@ -39,6 +39,33 @@ void main() {
     expect(s.dataPageSpecs.first.name, 'p1');
   });
 
+  test('restores dual layout and field options from persisted preferences', () async {
+    final prefs = await _prefs();
+    final settings = PageSettings(prefs, _pageJson1);
+    settings.setPage(
+      DataPageSpec(
+        'Dual',
+        [],
+        layout: 'multiWind',
+        multiWind: const MultiWindSpec(
+          depthOnTop: true,
+          speedFormat: 'metersPerSec',
+          depthFormat: 'feet',
+          depthWithOffset: true,
+        ),
+      ),
+    );
+    final savedJson = prefs.getString('page_v1')!;
+    final restarted = PageSettings(await _prefs({'page_v1': savedJson}), _pageJson1);
+    final restored = restarted.dataPageSpecs.last;
+    expect(restored.layout, 'multiWind');
+    expect(restored.multiWind?.depthOnTop, true);
+    expect(restored.multiWind?.speedFormat, 'metersPerSec');
+    expect(restored.multiWind?.depthFormat, 'feet');
+    expect(restored.multiWind?.depthWithOffset, true);
+    expect(restarted.dataPageSpecs.first.name, 'p1');
+  });
+
   test('loads from prefs when prefs contain valid JSON', () async {
     final s = PageSettings(await _prefs({'page_v1': _pageJson2}), _pageJson1);
     expect(s.dataPageSpecs.first.name, 'p2');

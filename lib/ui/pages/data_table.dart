@@ -25,6 +25,7 @@ import 'package:nmea_dashboard/ui/forms/view_help.dart';
 import 'package:nmea_dashboard/ui/forms/view_log.dart';
 import 'package:nmea_dashboard/ui/theme.dart';
 import 'package:nmea_dashboard/ui/pages/wind.dart';
+import 'package:nmea_dashboard/ui/pages/multi_wind.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -107,6 +108,8 @@ class _DataTablePageState extends State<DataTablePage> {
       body: SafeArea(
         child: pageSpec.layout == 'wind'
             ? const WindPageContents()
+            : pageSpec.layout == 'multiWind'
+            ? const MultiWindPageContents()
             : LayoutBuilder(
                 builder: (context, constraints) {
                   return SizedBox.expand(

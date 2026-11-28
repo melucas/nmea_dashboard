@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:nmea_dashboard/state/common.dart';
+import 'package:nmea_dashboard/state/formatting.dart';
 import 'package:nmea_dashboard/state/settings/clipboard.dart';
 import 'package:nmea_dashboard/state/settings/page.dart';
 import 'package:nmea_dashboard/state/settings/specs.dart';
@@ -66,6 +67,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
   late String _layout;
   late int _size;
   late List<DataCellSpec> _cells;
+  MultiWindSpec? _multiWind;
   // Incremented on each paste to force all fields to rebuild from the new state.
   int _pasteCount = 0;
 
@@ -75,6 +77,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
     _layout = widget._pageSpec.layout;
     _size = widget._pageSpec.cells.length;
     _cells = widget._pageSpec.cells;
+    _multiWind = widget._pageSpec.multiWind;
     super.initState();
   }
 
@@ -95,7 +98,9 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
       return null;
     }
     formKey.currentState!.save();
-    return PageSettings.pageToClipboard(DataPageSpec(_name, _resizedCells(), layout: _layout));
+    return PageSettings.pageToClipboard(
+      DataPageSpec(_name, _resizedCells(), layout: _layout, multiWind: _savedMultiWind),
+    );
   }
 
   /// Replaces the form contents with a page from clipboard text, returning an error message if
@@ -110,6 +115,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
       _layout = spec.layout;
       _size = spec.cells.length;
       _cells = spec.cells;
+      _multiWind = spec.multiWind;
       _pasteCount++;
     });
     return null;
@@ -129,10 +135,11 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
               children: [
                 _buildNameField(),
                 _buildLayoutField(),
-                _buildSizeField(),
-                if (_layout == 'wind')
+                if (_layout != 'wind' && _layout != 'multiWind') _buildSizeField(),
+                if (_layout == 'multiWind') ..._buildMultiWindFields(),
+                if (_layout == 'wind' || _layout == 'multiWind')
                   const Text(
-                    'Wind uses live network data. Grid cells are retained when switching layouts.',
+                    'Instruments use live network data. Grid cells are retained when switching layouts.',
                   ),
               ],
             ),
@@ -141,7 +148,13 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
             postSaver: () {
               // Call the function we were told to call, keeping the original page key.
               widget._onCreate(
-                DataPageSpec(_name, _resizedCells(), layout: _layout, key: widget._pageSpec.key),
+                DataPageSpec(
+                  _name,
+                  _resizedCells(),
+                  layout: _layout,
+                  multiWind: _savedMultiWind,
+                  key: widget._pageSpec.key,
+                ),
               );
               Navigator.pop(context);
             },
@@ -198,7 +211,9 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
       items: [
         DropdownEntry(value: 'grid', text: 'Grid'),
         DropdownEntry(value: 'wind', text: 'Wind'),
-        if (_layout != 'grid' && _layout != 'wind') DropdownEntry(value: _layout, text: _layout),
+        DropdownEntry(value: 'multiWind', text: 'Speed/depth + Wind'),
+        if (_layout != 'grid' && _layout != 'wind' && _layout != 'multiWind')
+          DropdownEntry(value: _layout, text: _layout),
       ],
       initialValue: _layout,
       onChanged: (value) {
@@ -207,5 +222,76 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
         }
       },
     );
+  }
+
+  MultiWindSpec? get _savedMultiWind =>
+      _multiWind ?? (_layout == 'multiWind' ? const MultiWindSpec() : null);
+
+  void _updateMultiWind({
+    bool? depthOnTop,
+    String? speedFormat,
+    String? depthFormat,
+    bool? depthWithOffset,
+  }) {
+    final current = _multiWind ?? const MultiWindSpec();
+    setState(() {
+      _multiWind = MultiWindSpec(
+        depthOnTop: depthOnTop ?? current.depthOnTop,
+        speedFormat: speedFormat ?? current.speedFormat,
+        depthFormat: depthFormat ?? current.depthFormat,
+        depthWithOffset: depthWithOffset ?? current.depthWithOffset,
+      );
+    });
+  }
+
+  List<Widget> _buildMultiWindFields() {
+    final options = _multiWind ?? const MultiWindSpec();
+    final speedFormats = formattersFor(Dimension.speed);
+    final depthFormats = formattersFor(Dimension.depth);
+    return [
+      buildDropdownBox<bool>(
+        label: 'Top value',
+        items: [
+          DropdownEntry(value: false, text: 'Boat speed'),
+          DropdownEntry(value: true, text: 'Depth'),
+        ],
+        initialValue: options.depthOnTop,
+        onChanged: (value) => _updateMultiWind(depthOnTop: value),
+      ),
+      buildDropdownBox<String>(
+        label: 'Boat speed units',
+        items: speedFormats.entries
+            .map((entry) => DropdownEntry(value: entry.key, text: entry.value.longName))
+            .toList(),
+        initialValue: speedFormats.containsKey(options.speedFormat) ? options.speedFormat : 'knots',
+        onChanged: (value) => _updateMultiWind(speedFormat: value),
+      ),
+      buildDropdownBox<String>(
+        label: 'Depth units',
+        items: depthFormats.entries
+            .map((entry) => DropdownEntry(value: entry.key, text: entry.value.longName))
+            .toList(),
+        initialValue: depthFormats.containsKey(options.depthFormat)
+            ? options.depthFormat
+            : 'meters',
+        onChanged: (value) => _updateMultiWind(depthFormat: value),
+      ),
+      buildDropdownBox<bool>(
+        label: 'Depth reference',
+        items: [
+          DropdownEntry(value: false, text: 'Below transducer'),
+          DropdownEntry(value: true, text: 'Network offset'),
+        ],
+        initialValue: options.depthWithOffset,
+        onChanged: (value) => _updateMultiWind(depthWithOffset: value),
+      ),
+      const Padding(
+        padding: EdgeInsets.only(bottom: 12),
+        child: Text(
+          'Network offset uses the offset already supplied with depth. '
+          'Confirm whether it represents keel or waterline on your instruments. Wind speeds use knots.',
+        ),
+      ),
+    ];
   }
 }

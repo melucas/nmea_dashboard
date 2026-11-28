@@ -24,17 +24,35 @@ Map<String, dynamic> _$DerivedDataSpecToJson(DerivedDataSpec instance) => <Strin
   'operand': instance.operand,
 };
 
+MultiWindSpec _$MultiWindSpecFromJson(Map<String, dynamic> json) => MultiWindSpec(
+  depthOnTop: json['depthOnTop'] as bool? ?? false,
+  speedFormat: json['speedFormat'] as String? ?? 'knots',
+  depthFormat: json['depthFormat'] as String? ?? 'meters',
+  depthWithOffset: json['depthWithOffset'] as bool? ?? false,
+);
+
+Map<String, dynamic> _$MultiWindSpecToJson(MultiWindSpec instance) => <String, dynamic>{
+  'depthOnTop': instance.depthOnTop,
+  'speedFormat': instance.speedFormat,
+  'depthFormat': instance.depthFormat,
+  'depthWithOffset': instance.depthWithOffset,
+};
+
 DataPageSpec _$DataPageSpecFromJson(Map<String, dynamic> json) => DataPageSpec(
   json['name'] as String,
   (json['cells'] as List<dynamic>)
       .map((e) => DataCellSpec.fromJson(e as Map<String, dynamic>))
       .toList(),
   layout: json['layout'] as String? ?? 'grid',
+  multiWind: json['multiWind'] == null
+      ? null
+      : MultiWindSpec.fromJson(json['multiWind'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$DataPageSpecToJson(DataPageSpec instance) => <String, dynamic>{
   'name': instance.name,
   'layout': instance.layout,
+  'multiWind': ?instance.multiWind?.toJson(),
   'cells': instance.cells.map((e) => e.toJson()).toList(),
 };
 

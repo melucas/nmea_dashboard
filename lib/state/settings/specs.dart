@@ -67,6 +67,35 @@ class DerivedDataSpec {
   Map<String, dynamic> toJson() => _$DerivedDataSpecToJson(this);
 }
 
+/// Options for the stacked speed/depth and wind page. Kept separate from grid
+/// cells so changing layout never replaces a user's configured cells.
+@JsonSerializable()
+class MultiWindSpec {
+  @JsonKey(defaultValue: false)
+  final bool depthOnTop;
+
+  @JsonKey(defaultValue: 'knots')
+  final String speedFormat;
+
+  @JsonKey(defaultValue: 'meters')
+  final String depthFormat;
+
+  /// Use the already offset network property, applying no additional offset.
+  @JsonKey(defaultValue: false)
+  final bool depthWithOffset;
+
+  const MultiWindSpec({
+    this.depthOnTop = false,
+    this.speedFormat = 'knots',
+    this.depthFormat = 'meters',
+    this.depthWithOffset = false,
+  });
+
+  factory MultiWindSpec.fromJson(Map<String, dynamic> json) => _$MultiWindSpecFromJson(json);
+
+  Map<String, dynamic> toJson() => _$MultiWindSpecToJson(this);
+}
+
 /// A serializable specification that may be used to recreate a table
 /// of data elements.
 @JsonSerializable(explicitToJson: true)
@@ -78,9 +107,12 @@ class DataPageSpec extends ChangeNotifier {
   /// A short name for the page
   final String name;
 
-  /// The arrangement of cells on the page, currently always 'grid'.
+  /// The page layout: grid, wind, or multiWind.
   @JsonKey(defaultValue: 'grid')
   final String layout;
+
+  @JsonKey(includeIfNull: false)
+  final MultiWindSpec? multiWind;
 
   /// A map from a CellKey to the list index for fast lookup.
   @JsonKey(includeToJson: false, includeFromJson: false)
@@ -89,7 +121,7 @@ class DataPageSpec extends ChangeNotifier {
   /// The data to display in the table
   final List<DataCellSpec> cells;
 
-  DataPageSpec(this.name, this.cells, {this.layout = 'grid', SpecKey? key})
+  DataPageSpec(this.name, this.cells, {this.layout = 'grid', this.multiWind, SpecKey? key})
     : key = key ?? SpecKey.make(),
       _cellMap = {} {
     for (int i = 0; i < cells.length; i++) {

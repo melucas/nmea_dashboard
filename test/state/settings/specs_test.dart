@@ -8,6 +8,40 @@ import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('should round trip optional MultiWind settings without changing grid cells', () {
+    final spec = DataPageSpec(
+      'Dual',
+      [DataCellSpec('network', 'speedOverGround', 'current', 'knots')],
+      layout: 'multiWind',
+      multiWind: const MultiWindSpec(
+        depthOnTop: true,
+        speedFormat: 'metersPerSec',
+        depthFormat: 'feet',
+        depthWithOffset: true,
+      ),
+    );
+    final restored = DataPageSpec.fromJson(json.decode(json.encode(spec.toJson())));
+    expect(restored.layout, 'multiWind');
+    expect(restored.multiWind?.toJson(), {
+      'depthOnTop': true,
+      'speedFormat': 'metersPerSec',
+      'depthFormat': 'feet',
+      'depthWithOffset': true,
+    });
+    expect(restored.cells.single.element, 'speedOverGround');
+  });
+
+  test('should default partial MultiWind settings and leave old page JSON unchanged', () {
+    final partial = MultiWindSpec.fromJson({});
+    expect(partial.depthOnTop, false);
+    expect(partial.speedFormat, 'knots');
+    expect(partial.depthFormat, 'meters');
+    expect(partial.depthWithOffset, false);
+    final legacy = DataPageSpec.fromJson({'name': 'Old page', 'cells': []});
+    expect(legacy.multiWind, isNull);
+    expect(legacy.toJson(), {'name': 'Old page', 'layout': 'grid', 'cells': []});
+  });
+
   test('should serialize DerivedDataSpec', () {
     final spec = DerivedDataSpec('derived spec', 'network', 'depth', 'feet', '+', 4.0);
     expect(
