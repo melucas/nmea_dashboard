@@ -70,6 +70,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
   MultiWindSpec? _multiWind;
   String? _windCenter;
   List<DataCellSpec>? _windCells;
+  NavigationSpec? _navigation;
   // Incremented on each paste to force all fields to rebuild from the new state.
   int _pasteCount = 0;
 
@@ -82,6 +83,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
     _multiWind = widget._pageSpec.multiWind;
     _windCenter = widget._pageSpec.windCenter;
     _windCells = widget._pageSpec.windCells;
+    _navigation = widget._pageSpec.navigation;
     super.initState();
   }
 
@@ -110,6 +112,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
         multiWind: _savedMultiWind,
         windCenter: _windCenter,
         windCells: _windCells,
+        navigation: _navigation,
       ),
     );
   }
@@ -129,6 +132,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
       _multiWind = spec.multiWind;
       _windCenter = spec.windCenter;
       _windCells = spec.windCells;
+      _navigation = spec.navigation;
       _pasteCount++;
     });
     return null;
@@ -151,6 +155,16 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
                 if (_layout != 'wind' && _layout != 'multiWind' && _layout != 'windReadouts')
                   _buildSizeField(),
                 if (_layout == 'multiWind') ..._buildMultiWindFields(),
+                if (_layout == 'windReadouts' && _navigation != null)
+                  buildSwitch(
+                    label: 'Show COG marker',
+                    initialValue: _navigation!.showCog,
+                    onChanged: (value) {
+                      setState(() {
+                        _navigation = NavigationSpec(showCog: value);
+                      });
+                    },
+                  ),
                 if (_layout == 'windReadouts')
                   const Text(
                     'Four readouts per side. Long press a readout on the page to select its data.',
@@ -189,6 +203,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
                   multiWind: _savedMultiWind,
                   windCenter: _windCenter,
                   windCells: _windCells,
+                  navigation: _navigation,
                   key: widget._pageSpec.key,
                 ),
               );

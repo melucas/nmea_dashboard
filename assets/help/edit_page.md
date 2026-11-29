@@ -81,3 +81,47 @@ AWA, TWA and wind VMG. Navigation includes SOG, true COG, magnetic heading,
 depth below transducer, waypoint range, true waypoint bearing, cross-track
 error and GPS position. These are live fields; availability depends on the
 received data. Navigation uses a wind dial, not a heading compass.
+
+# Navigation markers
+
+Navigation template pages show blue C (course over ground) and W (bearing to
+waypoint) markers on the bow-at-top wind dial. Edit page > Show COG marker
+turns C on or off independently of waypoint navigation. These overlays are
+not enabled on the Sailing, Wind-only or Speed/depth + Wind layouts.
+
+The W marker requires fresh active-waypoint state, distance and true bearing.
+Valid populated RMB/BWR or NMEA 2000 navigation-data reports establish that
+state. An invalid/navigation-invalid or empty RMB clears it; missing/stale
+fields hide the marker. An arrival indication alone is not a cancellation.
+Existing Navigation pages matching the original template readout sequence
+are recognized automatically, including after renaming the page.
+
+Both markers require valid true heading to convert their true bearings into
+angles relative to the bow. If true heading is unavailable, the status below
+the dial explains this. Do not substitute magnetic heading or COG for true
+heading. Rausch lacks variation needed by the current heading conversion;
+Calvi is a better recording for testing these overlays.
+
+These are COG and waypoint markers, not tide/current or cross-track pointers.
+XTE remains a separate side readout. No autopilot commands are sent.
+
+# Automatic true-wind fallback
+
+Fresh received true-wind fields take priority. If TWS or bow-relative TWA is
+missing or stale, the app calculates that field from fresh apparent wind speed,
+apparent wind angle and speed through water (STW). It assumes boat motion along
+the bow, with no heel/leeway or instrument-specific wind corrections. GPS SOG
+is not substituted for STW: this is water-referenced true wind.
+
+True wind direction relative to north can also be calculated from available
+bow-relative TWA and true heading. Without heading, TWS/TWA still work but
+calculated geographic direction remains unavailable.
+
+Calculated current-value boxes show CALC. A calculated TWS centre is labelled
+TRUE WIND (CALC); otherwise T: CALC below the wind reading identifies a
+calculated true-angle pointer. No calculations are written into the recording
+or transmitted onto the network. Fields automatically return to received data
+when valid measurements arrive, and calculations disappear if inputs expire.
+At effectively zero calculated wind speed, speed is zero and angle/direction
+are unavailable rather than invented. Existing formatters, units and alarms
+continue to apply to the selected values.

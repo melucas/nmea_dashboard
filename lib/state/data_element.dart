@@ -76,6 +76,9 @@ abstract class DataElement<V extends Value, U extends Value> with ChangeNotifier
   /// The current value of the element.
   V? get value => _value;
 
+  /// Whether the current value is an application calculation rather than a received reading.
+  bool get isCalculated => false;
+
   /// The current tier of the element.
   int? get tier => _tier;
 
@@ -122,7 +125,11 @@ abstract class DataElement<V extends Value, U extends Value> with ChangeNotifier
     final V newStoredValue = convertValue(newValue.value);
     if (newStoredValue != _value) {
       _value = newStoredValue;
-      if (lastUpdateStopwatch.isRunning && lastUpdateStopwatch.elapsed < _freshnessLimit) {
+      // Navigation validity changes must reach overlays immediately, including
+      // cancellation inside the normal measurement throttle window.
+      if (property != Property.activeWaypoint &&
+          lastUpdateStopwatch.isRunning &&
+          lastUpdateStopwatch.elapsed < _freshnessLimit) {
         // If the value already changed recently don't fire listeners.
       } else {
         lastUpdateStopwatch.reset();

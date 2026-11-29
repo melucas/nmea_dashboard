@@ -57,6 +57,23 @@ void main() {
     expect(restored.dataPageSpecs.first.cells.single.element, 'depth');
   });
 
+  test('Navigation COG off survives preferences reload', () async {
+    final prefs = await _prefs();
+    final settings = PageSettings(prefs, _pageJson1);
+    final template = PageTemplate.navigation.createPage();
+    settings.setPage(
+      DataPageSpec(
+        'Nav',
+        [],
+        layout: template.layout,
+        windCells: template.windCells,
+        navigation: const NavigationSpec(showCog: false),
+      ),
+    );
+    final restored = PageSettings(prefs, _pageJson1);
+    expect(restored.dataPageSpecs.last.navigation!.showCog, isFalse);
+  });
+
   test('loads defaults when prefs are empty', () async {
     final s = PageSettings(await _prefs(), _pageJson1);
     expect(s.dataPageSpecs.length, 1);

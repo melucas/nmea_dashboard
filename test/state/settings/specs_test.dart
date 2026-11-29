@@ -5,9 +5,32 @@
 import 'dart:convert';
 
 import 'package:nmea_dashboard/state/settings/specs.dart';
+import 'package:nmea_dashboard/state/settings/page_templates.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test(
+    'only Navigation template enables overlays; legacy pages migrate and COG choice round trips',
+    () {
+      for (final template in PageTemplate.values) {
+        expect(template.createPage().navigation != null, template == PageTemplate.navigation);
+      }
+      final current = PageTemplate.navigation.createPage();
+      final legacy = current.toJson()..remove('navigation');
+      expect(DataPageSpec.fromJson(legacy).navigation!.showCog, isTrue);
+      final off = DataPageSpec(
+        'Nav',
+        [],
+        layout: 'windReadouts',
+        windCells: current.windCells,
+        navigation: const NavigationSpec(showCog: false),
+      );
+      final restored = DataPageSpec.fromJson(json.decode(json.encode(off.toJson())));
+      expect(restored.navigation!.showCog, isFalse);
+      expect(DataPageSpec('Grid', []).toJson().containsKey('navigation'), isFalse);
+    },
+  );
+
   test(
     'side readouts survive layout changes and clipboard serialization independently of grid',
     () {

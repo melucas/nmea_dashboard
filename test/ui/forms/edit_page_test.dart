@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nmea_dashboard/state/settings/page.dart';
 import 'package:nmea_dashboard/state/settings/specs.dart';
+import 'package:nmea_dashboard/state/settings/page_templates.dart';
 import 'package:nmea_dashboard/ui/forms/edit_page.dart';
 
 import '../utils.dart';
@@ -49,6 +50,26 @@ void main() {
       expect(saved?.windCenter, 'trueWindSpeed');
       final restored = PageSettings.pageFromClipboard(PageSettings.pageToClipboard(saved!));
       expect(restored?.windCenter, 'trueWindSpeed');
+    });
+
+    testWidgets('Navigation COG toggle saves and other templates have no toggle', (tester) async {
+      DataPageSpec? saved;
+      await pumpForm(
+        tester,
+        PageTemplate.navigation.createPage(),
+        onCreate: (value) => saved = value,
+      );
+      expect(find.text('Show COG marker:'), findsOneWidget);
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      await tester.tap(find.text('SAVE'));
+      await tester.pump();
+      expect(saved!.navigation!.showCog, isFalse);
+      final restored = PageSettings.pageFromClipboard(PageSettings.pageToClipboard(saved!));
+      expect(restored!.navigation!.showCog, isFalse);
+      await tester.pumpWidget(const SizedBox());
+      await pumpForm(tester, PageTemplate.sailing.createPage());
+      expect(find.text('Show COG marker:'), findsNothing);
     });
 
     testWidgets('shows title', (tester) async {

@@ -764,6 +764,7 @@ void main() {
       BoundValueListMatches([
         boundSingleValue(1234.56, Property.waypointRange),
         boundSingleValue(45.0001, Property.waypointBearing),
+        boundSingleValue(1, Property.activeWaypoint),
       ]),
     );
   });
@@ -783,7 +784,10 @@ void main() {
     ]);
     expect(
       Nmea2000Parser().parse(message),
-      BoundValueListMatches([boundSingleValue(1234.56, Property.waypointRange)]),
+      BoundValueListMatches([
+        boundSingleValue(1234.56, Property.waypointRange),
+        boundSingleValue(0, Property.activeWaypoint),
+      ]),
     );
   });
 

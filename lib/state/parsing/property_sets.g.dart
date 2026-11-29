@@ -4,6 +4,7 @@
 part of 'property_support.dart';
 
 const Set<Property> _nmea0183Properties = {
+  Property.activeWaypoint,
   Property.airTemperature,
   Property.alternator1Voltage,
   Property.alternator2Voltage,
@@ -53,6 +54,7 @@ const Set<Property> _nmea0183Properties = {
 };
 
 const Set<Property> _nmea2000Properties = {
+  Property.activeWaypoint,
   Property.airTemperature,
   Property.alternator1Voltage,
   Property.alternator2Voltage,

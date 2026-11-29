@@ -45,6 +45,7 @@ enum PageTemplate {
           title,
           [],
           layout: 'windReadouts',
+          navigation: const NavigationSpec(),
           windCells: [
             cell('speedOverGround', 'knots'),
             cell('courseOverGround', 'true'),

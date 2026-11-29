@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:nmea_dashboard/state/parsing/0183/common.dart';
 import 'package:nmea_dashboard/state/common.dart';
+import 'package:nmea_dashboard/state/values.dart';
 import 'package:nmea_dashboard/state/parsing/common.dart';
 import 'package:nmea_dashboard/state/parsing/validators.dart';
 import 'package:test/test.dart';
@@ -94,12 +95,16 @@ void main() {
       BoundValueListMatches([
         boundSingleValue(203.71993, Property.waypointRange),
         boundSingleValue(148.0, Property.waypointBearing),
+        boundSingleValue(1, Property.activeWaypoint),
       ]),
     );
   });
 
   test('should skip empty RMB ', () {
-    expect(Nmea0183Parser().parse(_testMsg('BWR', ',,N,,E,,T,,M,,N,')), BoundValueListMatches([]));
+    expect(
+      Nmea0183Parser().parse(_testMsg('BWR', ',,N,,E,,T,,M,,N,')),
+      BoundValueListMatches([boundSingleValue(0, Property.activeWaypoint)]),
+    );
   });
 
   test('should support DBT', () {
@@ -383,12 +388,34 @@ void main() {
         boundSingleValue(203.71993, Property.waypointRange, tier: 2),
         boundSingleValue(148.0, Property.waypointBearing, tier: 2),
         boundSingleValue(-185.1999, Property.crossTrackError, tier: 2),
+        boundSingleValue(1, Property.activeWaypoint),
       ]),
     );
   });
 
   test('should skip empty RMB ', () {
-    expect(Nmea0183Parser().parse(_testMsg('RMB', 'A,,R,,,,N,,E,,,,,')), BoundValueListMatches([]));
+    expect(
+      Nmea0183Parser().parse(_testMsg('RMB', 'A,,R,,,,N,,E,,,,,')),
+      BoundValueListMatches([boundSingleValue(0, Property.activeWaypoint)]),
+    );
+  });
+
+  test('RMB invalid or navigation-invalid clears active waypoint without retaining a marker', () {
+    for (final payload in [
+      'V,0.100,L,0,0,3740.2436,N,12222.6994,W,0.11,148.0,0.0,V,A',
+      'A,0.100,L,0,0,3740.2436,N,12222.6994,W,0.11,148.0,0.0,V,N',
+    ]) {
+      expect(
+        Nmea0183Parser().parse(_testMsg('RMB', payload)),
+        BoundValueListMatches([boundSingleValue(0, Property.activeWaypoint)]),
+      );
+    }
+  });
+
+  test('Rausch RMB without waypoint name still supplies active navigation', () {
+    final values = Nmea0183Parser().parse(_testMsg('RMB', 'A,0.85,R,,,,,,,46.60,308.,,A,A'));
+    expect(values.last.property, Property.activeWaypoint);
+    expect((values.last.value as SingleValue<int>).data, 1);
   });
 
   test('should parse RMC', () {

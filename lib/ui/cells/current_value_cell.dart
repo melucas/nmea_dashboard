@@ -43,7 +43,13 @@ class _Value extends StatelessWidget {
         heightFactor: formatter.heightFraction,
         child: FittedBox(
           fit: BoxFit.contain,
-          child: Text(formatter.format(value), textAlign: TextAlign.center),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(formatter.format(value), textAlign: TextAlign.center),
+              if (element.isCalculated) const Text('CALC', style: TextStyle(fontSize: 10)),
+            ],
+          ),
         ),
       ),
     );

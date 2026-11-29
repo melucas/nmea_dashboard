@@ -127,6 +127,144 @@ void main() {
       expect(find.text('Warning'), findsOneWidget);
     });
 
+    testWidgets(
+      'Navigation gates waypoint activity and COG setting without affecting other layouts',
+      (tester) async {
+        await setUpWith(tester, {});
+        final template = PageTemplate.navigation.createPage();
+        pageSpec = template;
+        await pumpPage(tester, ignoreOverflow: false);
+        Future<void> update(Property property, double value) async {
+          await tester.runAsync(() async {
+            dataSet
+                .find(Source.network, property.name)!
+                .updateValue(boundSingleValue(value, property));
+          });
+          await tester.pump(const Duration(seconds: 1));
+        }
+
+        Future<void> active(int value) async {
+          await tester.runAsync(() async {
+            dataSet
+                .find(Source.network, Property.activeWaypoint.name)!
+                .updateValue(boundSingleValue(value, Property.activeWaypoint));
+          });
+          await tester.pump(const Duration(seconds: 1));
+        }
+
+        NavigationMarkersPainter? overlay() => tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .map((w) => w.painter)
+            .whereType<NavigationMarkersPainter>()
+            .firstOrNull;
+
+        await update(Property.courseOverGround, 5);
+        await update(Property.waypointBearing, 340);
+        await update(Property.waypointRange, 1000);
+        await active(1);
+        expect(overlay(), isNull); // No heading: do not mix true bearings with a bow-relative dial.
+        expect(find.text('Navigation markers: true heading unavailable'), findsOneWidget);
+        await update(Property.heading, 355);
+        expect(overlay()!.cogAngle, 10);
+        expect(overlay()!.waypointAngle, -15);
+
+        await active(0); // Explicit stop must hide the marker despite cached bearing/range.
+        expect(overlay()!.cogAngle, 10);
+        expect(overlay()!.waypointAngle, isNull);
+        await active(1);
+        dataSet.find(Source.network, Property.activeWaypoint.name)!.invalidateValue();
+        await tester.pump();
+        expect(overlay()!.waypointAngle, isNull);
+        await active(1);
+        dataSet.find(Source.network, Property.waypointRange.name)!.invalidateValue();
+        await tester.pump();
+        expect(overlay()!.waypointAngle, isNull);
+        await update(Property.waypointRange, 1000);
+        dataSet.find(Source.network, Property.courseOverGround.name)!.invalidateValue();
+        await tester.pump();
+        expect(overlay()!.cogAngle, isNull);
+        expect(overlay()!.waypointAngle, -15);
+        await update(Property.courseOverGround, 5);
+        dataSet.find(Source.network, Property.heading.name)!.invalidateValue();
+        await tester.pump();
+        expect(overlay(), isNull);
+        await update(Property.heading, 355);
+
+        pageSpec = DataPageSpec(
+          'Nav',
+          [],
+          layout: 'windReadouts',
+          windCells: template.windCells,
+          navigation: const NavigationSpec(showCog: false),
+        );
+        await pumpPage(tester, ignoreOverflow: false);
+        expect(overlay()!.cogAngle, isNull);
+        expect(overlay()!.waypointAngle, -15);
+        for (final other in [
+          PageTemplate.sailing.createPage(),
+          PageTemplate.wind.createPage(),
+          PageTemplate.multiWind.createPage(),
+        ]) {
+          pageSpec = other;
+          await pumpPage(tester, ignoreOverflow: false);
+          expect(overlay(), isNull);
+        }
+        for (final property in [
+          Property.heading,
+          Property.courseOverGround,
+          Property.waypointBearing,
+          Property.waypointRange,
+          Property.activeWaypoint,
+        ]) {
+          dataSet.find(Source.network, property.name)!.invalidateValue();
+        }
+        await tester.pumpWidget(const SizedBox());
+        dataSet.dispose();
+      },
+    );
+
+    testWidgets('wind screen labels calculated true wind and automatically prefers stream data', (
+      tester,
+    ) async {
+      await setUpWith(tester, {});
+      pageSpec = DataPageSpec('True wind', [], layout: 'wind', windCenter: 'trueWindSpeed');
+      await pumpPage(tester);
+      await tester.runAsync(() async {
+        for (final (property, value) in [
+          (Property.apparentWindSpeed, 10.0),
+          (Property.apparentWindAngle, 90.0),
+          (Property.speedThroughWater, 5.0),
+        ]) {
+          dataSet
+              .find(Source.network, property.name)!
+              .updateValue(boundSingleValue(value, property));
+        }
+      });
+      await tester.pump();
+      expect(find.text('TRUE WIND (CALC)'), findsOneWidget);
+      expect(find.text('21.7'), findsOneWidget);
+      final trueSpeed = dataSet.find(Source.network, Property.trueWindSpeed.name)!;
+      await tester.runAsync(() async {
+        trueSpeed.updateValue(boundSingleValue(7.0, Property.trueWindSpeed));
+      });
+      await tester.pump();
+      expect(find.text('TRUE WIND'), findsOneWidget);
+      expect(find.text('13.6'), findsOneWidget);
+      expect(find.text('T: CALC'), findsOneWidget);
+      trueSpeed.invalidateValue();
+      await tester.pump();
+      expect(find.text('TRUE WIND (CALC)'), findsOneWidget);
+      dataSet.find(Source.network, Property.speedThroughWater.name)!.invalidateValue();
+      await tester.pump();
+      expect(find.text('--'), findsOneWidget);
+      expect(find.text('TRUE WIND'), findsOneWidget);
+      for (final property in [Property.apparentWindSpeed, Property.apparentWindAngle]) {
+        dataSet.find(Source.network, property.name)!.invalidateValue();
+      }
+      await tester.pumpWidget(const SizedBox());
+      dataSet.dispose();
+    });
+
     testWidgets('side layouts fit landscape and portrait without overflow', (tester) async {
       await setUpWith(tester, {});
       tester.view.devicePixelRatio = 1;

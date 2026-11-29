@@ -9,6 +9,16 @@ import 'package:nmea_dashboard/ui/instruments/wind.dart';
 
 void main() {
   group('wind dial geometry', () {
+    test('relative navigation angles wrap and require valid true heading', () {
+      expect(windRelativeBearing(5, 355), 10);
+      expect(windRelativeBearing(355, 5), -10);
+      expect(windRelativeBearing(0, 0), 0);
+      expect(windRelativeBearing(180, 0), -180);
+      expect(windRelativeBearing(45, null), isNull);
+      expect(windRelativeBearing(double.nan, 0), isNull);
+      expect(windRelativeBearing(45, double.infinity), isNull);
+    });
+
     test('maps bow, starboard, stern and port without reversing sides', () {
       const center = Offset(100, 100);
       for (final (angle, expected) in [
@@ -41,6 +51,35 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('.*angle 90° S.*')), findsOneWidget);
       expect(find.text('9.7'), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('navigation overlays retain both coincident marker labels and wind pointers', (
+      tester,
+    ) async {
+      await pumpInstrument(
+        tester,
+        WindInstrument(apparentAngle: 0, trueAngle: 0, cogAngle: 0, waypointAngle: 0),
+      );
+      final overlay = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((w) => w.painter)
+          .whereType<NavigationMarkersPainter>()
+          .single;
+      expect(overlay.cogAngle, 0);
+      expect(overlay.waypointAngle, 0);
+      expect(
+        overlay.shouldRepaint(NavigationMarkersPainter(cogAngle: 10, waypointAngle: 0)),
+        isTrue,
+      );
+      expect(find.bySemanticsLabel(RegExp('.*COG marker 0.*Waypoint marker 0.*')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await pumpInstrument(tester, WindInstrument());
+      expect(
+        tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .where((w) => w.painter is NavigationMarkersPainter),
+        isEmpty,
+      );
     });
 
     testWidgets('distinguishes zero wind from missing wind', (tester) async {

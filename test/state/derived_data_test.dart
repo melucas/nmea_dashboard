@@ -10,6 +10,7 @@ import 'package:nmea_dashboard/state/derived_data.dart';
 import 'package:nmea_dashboard/state/formatting.dart';
 import 'package:nmea_dashboard/state/values.dart';
 import 'package:test/test.dart';
+import 'package:fake_async/fake_async.dart';
 
 import 'utils.dart';
 
@@ -18,6 +19,177 @@ const _testName = 'Test element';
 const _testSource = Source.local;
 
 void main() {
+  group('automatic true wind', () {
+    late Map<String, DataElement> network;
+    late TrueWindNumericDataElement speed;
+    late TrueWindNumericDataElement angle;
+    late TrueWindDirectionDataElement direction;
+    void put(Property property, double value) {
+      network[property.name]!.updateValue(
+        BoundValue<SingleValue<double>>(Source.network, property, SingleValue(value)),
+      );
+    }
+
+    setUp(() {
+      final inputStale = Staleness(const Duration(seconds: 10));
+      final receivedStale = Staleness(const Duration(seconds: 1));
+      final variation = VariationDataElement(Source.network, inputStale);
+      speed = TrueWindNumericDataElement(Source.network, Property.trueWindSpeed, receivedStale);
+      angle = TrueWindNumericDataElement(Source.network, Property.trueWindAngle, receivedStale);
+      direction = TrueWindDirectionDataElement(Source.network, variation, receivedStale);
+      network = {
+        for (final property in [
+          Property.apparentWindSpeed,
+          Property.apparentWindAngle,
+          Property.speedThroughWater,
+        ])
+          property.name: ConsistentDataElement<SingleValue<double>>(
+            Source.network,
+            property,
+            inputStale,
+          ),
+        Property.variation.name: variation,
+        Property.heading.name: BearingDataElement(
+          Source.network,
+          variation,
+          Property.heading,
+          inputStale,
+        ),
+        Property.trueWindSpeed.name: speed,
+        Property.trueWindAngle.name: angle,
+        Property.trueWindDirection.name: direction,
+      };
+      for (final element in [speed, angle, direction]) {
+        (element as TrueWindFallback).bindWindInputs(network);
+      }
+    });
+    tearDown(() {
+      for (final element in [speed, angle, direction]) {
+        (element as TrueWindFallback).detachWindInputs();
+      }
+      for (final element in network.values) {
+        element.invalidateValue();
+      }
+    });
+
+    test('wind triangle handles port/starboard, headwind, downwind, wrap and calm', () {
+      expect(calculateTrueWind(10, 0, 5)!.speed, closeTo(5, 1e-9));
+      expect(calculateTrueWind(10, 0, 5)!.angle, 0);
+      expect(calculateTrueWind(10, 180, 5)!.speed, closeTo(15, 1e-9));
+      for (final sign in [-1, 1]) {
+        final wind = calculateTrueWind(10, sign * 90, 5)!;
+        expect(wind.speed, closeTo(sqrt(125), 1e-9));
+        expect(wind.angle, closeTo(sign * 116.565051, 1e-6));
+      }
+      expect(calculateTrueWind(10, 270, 5)!.angle, closeTo(-116.565051, 1e-6));
+      expect(calculateTrueWind(8, 45, 0)!.speed, closeTo(8, 1e-9));
+      expect(calculateTrueWind(8, 45, 0)!.angle, closeTo(45, 1e-9));
+      expect(calculateTrueWind(5, 0, 5)!.speed, 0);
+      expect(calculateTrueWind(5, 0, 5)!.angle, isNull);
+      expect(calculateTrueWind(null, 0, 5), isNull);
+      expect(calculateTrueWind(10, double.nan, 5), isNull);
+      expect(calculateTrueWind(-1, 0, 5), isNull);
+      expect(calculateTrueWind(10, 0, -1), isNull);
+      expect(calculateTrueWind(double.infinity, 0, 5), isNull);
+    });
+
+    test(
+      'uses STW without heading, then calculates north-referenced direction with true heading',
+      () {
+        put(Property.apparentWindSpeed, 10);
+        put(Property.apparentWindAngle, 90);
+        expect(speed.value, isNull);
+        put(Property.speedThroughWater, 5);
+        expect(speed.value!.data, closeTo(sqrt(125), 1e-9));
+        expect(angle.value!.data, closeTo(116.565051, 1e-6));
+        expect(speed.isCalculated, isTrue);
+        expect(direction.value, isNull);
+        put(Property.heading, 300);
+        expect(direction.value!.bearing, closeTo(56.565051, 1e-6));
+        expect(direction.isCalculated, isTrue);
+        network[Property.heading.name]!.invalidateValue();
+        expect(direction.value, isNull);
+        expect(speed.value, isNotNull);
+        expect(angle.value, isNotNull);
+      },
+    );
+
+    test('received fields win independently and stale/missing inputs clear only calculations', () {
+      put(Property.apparentWindSpeed, 10);
+      put(Property.apparentWindAngle, -90);
+      put(Property.speedThroughWater, 5);
+      put(Property.trueWindSpeed, 7);
+      expect(speed.value!.data, 7);
+      expect(speed.isCalculated, isFalse);
+      expect(angle.isCalculated, isTrue);
+      put(Property.trueWindAngle, -60);
+      expect(angle.value!.data, -60);
+      expect(angle.isCalculated, isFalse);
+      speed.invalidateValue();
+      expect(speed.value!.data, closeTo(sqrt(125), 1e-9));
+      expect(speed.isCalculated, isTrue);
+      network[Property.speedThroughWater.name]!.invalidateValue();
+      expect(speed.value, isNull);
+      expect(angle.value!.data, -60); // Received angle remains usable.
+      angle.invalidateValue();
+      expect(angle.value, isNull);
+    });
+
+    test('zero received wind remains authoritative and invalid readings use the fallback', () {
+      put(Property.apparentWindSpeed, 10);
+      put(Property.apparentWindAngle, 0);
+      put(Property.speedThroughWater, 5);
+      put(Property.trueWindSpeed, 0);
+      expect(speed.value!.data, 0);
+      expect(speed.isCalculated, isFalse);
+      put(Property.trueWindSpeed, double.nan);
+      expect(speed.value!.data, 5);
+      expect(speed.isCalculated, isTrue);
+      network[Property.apparentWindSpeed.name]!.invalidateValue();
+      expect(speed.value, isNull);
+      expect(speed.isCalculated, isFalse);
+    });
+
+    test('received data expiry returns to calculation while inputs remain fresh', () {
+      fakeAsync((clock) {
+        put(Property.apparentWindSpeed, 10);
+        put(Property.apparentWindAngle, 0);
+        put(Property.speedThroughWater, 5);
+        put(Property.trueWindSpeed, 8);
+        expect(speed.value!.data, 8);
+        clock.elapse(const Duration(seconds: 2));
+        expect(speed.value!.data, 5);
+        expect(speed.isCalculated, isTrue);
+        clock.elapse(const Duration(seconds: 9));
+        expect(speed.value, isNull);
+        expect(angle.value, isNull);
+      });
+    });
+
+    test('direction can use received TWA and heading without apparent wind or STW', () {
+      put(Property.trueWindAngle, -30);
+      put(Property.heading, 10);
+      expect(direction.value!.bearing, 340);
+      put(Property.trueWindDirection, 40);
+      expect(direction.value!.bearing, 40);
+      expect(direction.isCalculated, isFalse);
+      network[Property.heading.name]!.invalidateValue();
+      expect(direction.value!.bearing, 40);
+      direction.invalidateValue();
+      expect(direction.value, isNull);
+    });
+
+    test('zero calculated wind has speed but no invented angle or direction', () {
+      put(Property.apparentWindSpeed, 5);
+      put(Property.apparentWindAngle, 0);
+      put(Property.speedThroughWater, 5);
+      put(Property.heading, 100);
+      expect(speed.value!.data, 0);
+      expect(angle.value, isNull);
+      expect(direction.value, isNull);
+    });
+  });
+
   test('Operation.fromString should return matching value or null', () {
     expect(Operation.fromString('add'), Operation.add);
     expect(Operation.fromString('invalid'), null);

@@ -14,6 +14,14 @@ Offset windDialPosition(Offset center, double radius, double degrees) {
   return center + Offset(math.sin(radians), -math.cos(radians)) * radius;
 }
 
+/// True bearings can only be drawn on this bow-at-top dial with true heading.
+double? windRelativeBearing(double? bearing, double? heading) {
+  if (bearing == null || heading == null || !bearing.isFinite || !heading.isFinite) {
+    return null;
+  }
+  return (bearing - heading + 180) % 360 - 180;
+}
+
 /// A presentation-only wind instrument. Speeds are m/s and angles signed degrees
 /// from the bow; null represents missing or stale data, never a zero reading.
 class WindInstrument extends StatelessWidget {
@@ -23,6 +31,10 @@ class WindInstrument extends StatelessWidget {
   final double? trueAngle;
   final Formatter speedFormatter;
   final bool showTrueSpeed;
+  final bool trueSpeedCalculated;
+  final bool trueAngleCalculated;
+  final double? cogAngle;
+  final double? waypointAngle;
 
   WindInstrument({
     this.apparentSpeed,
@@ -30,6 +42,10 @@ class WindInstrument extends StatelessWidget {
     this.trueSpeed,
     this.trueAngle,
     this.showTrueSpeed = false,
+    this.trueSpeedCalculated = false,
+    this.trueAngleCalculated = false,
+    this.cogAngle,
+    this.waypointAngle,
     Formatter? speedFormatter,
     super.key,
   }) : speedFormatter = speedFormatter ?? formattersFor(Dimension.speed)['knots']!;
@@ -58,7 +74,10 @@ class WindInstrument extends StatelessWidget {
     return Semantics(
       label:
           'Apparent wind speed $aws $units, angle $awa. '
-          'True wind speed $tws $units, angle $twa. P port, S starboard.',
+          'True wind speed $tws $units, angle $twa. P port, S starboard. '
+          'COG marker ${_angle(cogAngle)}. Waypoint marker ${_angle(waypointAngle)}. '
+          'True wind speed ${trueSpeedCalculated ? "calculated" : "received or unavailable"}, '
+          'true wind angle ${trueAngleCalculated ? "calculated" : "received or unavailable"}.',
       child: ExcludeSemantics(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -88,6 +107,16 @@ class WindInstrument extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (cogAngle != null || waypointAngle != null)
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: NavigationMarkersPainter(
+                            cogAngle: cogAngle,
+                            waypointAngle: waypointAngle,
+                            fontFamily: theme.textTheme.headlineMedium?.fontFamily,
+                          ),
+                        ),
+                      ),
                     SizedBox(
                       width: side * 0.49,
                       height: side * 0.34,
@@ -97,11 +126,15 @@ class WindInstrument extends StatelessWidget {
                           child: Column(
                             children: [
                               Text(
-                                showTrueSpeed ? 'TRUE WIND' : 'APPARENT WIND',
+                                showTrueSpeed
+                                    ? (trueSpeedCalculated ? 'TRUE WIND (CALC)' : 'TRUE WIND')
+                                    : 'APPARENT WIND',
                                 style: const TextStyle(fontSize: 13),
                               ),
                               Text(showTrueSpeed ? tws : aws, style: const TextStyle(fontSize: 72)),
                               Text(units, style: const TextStyle(fontSize: 16)),
+                              if (trueAngleCalculated && !(showTrueSpeed && trueSpeedCalculated))
+                                const Text('T: CALC', style: TextStyle(fontSize: 10)),
                             ],
                           ),
                         ),
@@ -262,5 +295,83 @@ class WindPointersPainter extends CustomPainter {
   bool shouldRepaint(WindPointersPainter oldDelegate) =>
       apparentAngle != oldDelegate.apparentAngle ||
       trueAngle != oldDelegate.trueAngle ||
+      fontFamily != oldDelegate.fontFamily;
+}
+
+/// Blue overlays use separate shapes and C/W labels, even when angles coincide.
+class NavigationMarkersPainter extends CustomPainter {
+  final double? cogAngle;
+  final double? waypointAngle;
+  final String? fontFamily;
+
+  NavigationMarkersPainter({this.cogAngle, this.waypointAngle, this.fontFamily});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide * 0.47;
+    void marker(double? angle, bool waypoint) {
+      if (angle == null || !angle.isFinite) {
+        return;
+      }
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(angle * math.pi / 180);
+      final blue = Paint()..color = const Color(0xff42a5f5);
+      if (waypoint) {
+        final path = Path()
+          ..moveTo(0, -radius * 0.75)
+          ..lineTo(-radius * 0.045, -radius * 0.88)
+          ..lineTo(-radius * 0.045, -radius * 0.97)
+          ..lineTo(radius * 0.045, -radius * 0.97)
+          ..lineTo(radius * 0.045, -radius * 0.88)
+          ..close();
+        canvas.drawPath(path, blue);
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = Colors.black
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = radius * 0.005,
+        );
+      } else {
+        blue.strokeWidth = radius * 0.012;
+        canvas.drawLine(Offset(0, -radius * 1.035), Offset(0, -radius * 0.80), blue);
+        canvas.drawPath(
+          Path()
+            ..moveTo(0, -radius * 0.80)
+            ..lineTo(-radius * 0.025, -radius * 0.87)
+            ..lineTo(radius * 0.025, -radius * 0.87)
+            ..close(),
+          blue,
+        );
+      }
+      final text = TextPainter(
+        text: TextSpan(
+          text: waypoint ? 'W' : 'C',
+          style: TextStyle(
+            color: waypoint ? Colors.black : const Color(0xff42a5f5),
+            fontSize: radius * 0.065,
+            fontWeight: FontWeight.bold,
+            fontFamily: fontFamily,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      text.paint(
+        canvas,
+        Offset(-text.width / 2, -radius * (waypoint ? 0.93 : 1.035) - text.height / 2),
+      );
+      canvas.restore();
+    }
+
+    marker(waypointAngle, true);
+    marker(cogAngle, false);
+  }
+
+  @override
+  bool shouldRepaint(NavigationMarkersPainter oldDelegate) =>
+      cogAngle != oldDelegate.cogAngle ||
+      waypointAngle != oldDelegate.waypointAngle ||
       fontFamily != oldDelegate.fontFamily;
 }

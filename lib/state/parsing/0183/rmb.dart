@@ -11,6 +11,9 @@ class RmbParser extends SentenceParser {
   @override
   List<BoundValue> parse(List<String> fields) {
     _validateMinFieldCount(fields, 13);
+    if (fields[0] == 'V' || (fields.length > 13 && fields[13] == 'N')) {
+      return [boundSingleValue(0, Property.activeWaypoint)];
+    }
     _validateValidityIndicator(fields, index: 0);
 
     final ret = <BoundValue<SingleValue<double>>?>[];
@@ -25,6 +28,12 @@ class RmbParser extends SentenceParser {
       final xte = _parseCrossTrackError(fields[1], fields[2]);
       ret.add(boundSingleValue(xte, Property.crossTrackError, tier: 2));
     }
-    return ret.nonNulls.toList();
+    return [
+      ...ret.nonNulls,
+      boundSingleValue(
+        fields[9].isNotEmpty && fields[10].isNotEmpty ? 1 : 0,
+        Property.activeWaypoint,
+      ),
+    ];
   }
 }

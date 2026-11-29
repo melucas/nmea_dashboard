@@ -26,6 +26,12 @@ class Parser129284 extends PacketParser {
     if (wptBearing != null && reference == 0) {
       values.add(boundSingleValue(wptBearing, Property.waypointBearing));
     }
+    values.add(
+      boundSingleValue(
+        wptRange != null && wptBearing != null && reference == 0 ? 1 : 0,
+        Property.activeWaypoint,
+      ),
+    );
     return values;
   }
 }

@@ -128,7 +128,12 @@ class DataSet with ChangeNotifier {
       if (property.sources.contains(source)) {
         // Some special handling to pass the global variation to all bearings.
         late final DataElement element;
-        if (property == Property.variation) {
+        if (source == Source.network &&
+            (property == Property.trueWindSpeed || property == Property.trueWindAngle)) {
+          element = TrueWindNumericDataElement(source, property, staleness);
+        } else if (source == Source.network && property == Property.trueWindDirection) {
+          element = TrueWindDirectionDataElement(source, variation, staleness);
+        } else if (property == Property.variation) {
           element = variation;
         } else if (property.dimension == Dimension.bearing) {
           element = BearingDataElement(source, variation, property, staleness);
@@ -143,6 +148,11 @@ class DataSet with ChangeNotifier {
           element.registerAlarmManager(_alarmManager);
         }
         elementMap[property.name] = element;
+      }
+    }
+    for (final element in elementMap.values) {
+      if (element is TrueWindFallback) {
+        element.bindWindInputs(elementMap);
       }
     }
     return elementMap;
@@ -348,6 +358,11 @@ class DataSet with ChangeNotifier {
   void dispose() {
     _disposed = true;
     _networkSubscription?.cancel();
+    for (final element in sources[Source.network]!.values) {
+      if (element is TrueWindFallback) {
+        element.detachWindInputs();
+      }
+    }
     super.dispose();
   }
 }

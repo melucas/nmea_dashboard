@@ -202,3 +202,240 @@ class VmgWptCalculatedDataElement extends SingleValueDoubleConsistentDataElement
     return SingleValue<double>(sog * cos(relAngle * math.pi / 180.0));
   }
 }
+
+/// Water-referenced true wind, assuming STW acts along the bow (no leeway correction).
+class TrueWindSolution {
+  final double speed;
+  final double? angle;
+  const TrueWindSolution(this.speed, this.angle);
+}
+
+/// Inputs/outputs use m/s and signed bow-relative degrees. Wind angles describe
+/// where wind comes FROM. Geographic direction additionally needs true heading.
+TrueWindSolution? calculateTrueWind(double? aws, double? awa, double? stw) {
+  if (aws == null ||
+      awa == null ||
+      stw == null ||
+      !aws.isFinite ||
+      !awa.isFinite ||
+      !stw.isFinite ||
+      aws < 0 ||
+      stw < 0) {
+    return null;
+  }
+  final radians = ((awa + 180) % 360 - 180) * math.pi / 180;
+  final along = aws * math.cos(radians) - stw;
+  final across = aws * math.sin(radians);
+  final speed = math.sqrt(along * along + across * across);
+  if (!speed.isFinite) {
+    return null;
+  }
+  // At zero true-wind speed there is no defined wind angle/direction.
+  return TrueWindSolution(
+    speed < 1e-9 ? 0 : speed,
+    speed < 1e-9 ? null : math.atan2(across, along) * 180 / math.pi,
+  );
+}
+
+/// Shares dependency notifications while keeping received values and their stale
+/// timers separate from fallback calculations. Never feed calculations back into
+/// the received-value cache or they could mask subsequent real measurements.
+mixin TrueWindFallback<V extends Value> on DataElement<V, SingleValue<double>> {
+  Map<String, DataElement>? _windInputs;
+  String? _publishedWind;
+  bool _publishedCalculated = false;
+  final List<DataElement> _windDependencies = [];
+
+  double? windInput(Property property) {
+    final input = _windInputs?[property.name]?.value;
+    return input is SingleValue<double> ? input.data : null;
+  }
+
+  TrueWindSolution? get windSolution => calculateTrueWind(
+    windInput(Property.apparentWindSpeed),
+    windInput(Property.apparentWindAngle),
+    windInput(Property.speedThroughWater),
+  );
+
+  void bindWindInputs(Map<String, DataElement> network) {
+    detachWindInputs();
+    _windInputs = network;
+    for (final property in [
+      Property.apparentWindSpeed,
+      Property.apparentWindAngle,
+      Property.speedThroughWater,
+      if (this.property == Property.trueWindDirection) ...[
+        Property.heading,
+        Property.variation,
+        Property.trueWindAngle,
+      ],
+    ]) {
+      final element = network[property.name]!;
+      _windDependencies.add(element);
+      element.addListener(_refreshWindFallback);
+    }
+    _refreshWindFallback();
+  }
+
+  void rememberWindValue() {
+    _publishedWind = value?.toString();
+    _publishedCalculated = isCalculated;
+  }
+
+  void recordWindFallback(V? current);
+
+  void _refreshWindFallback() {
+    final current = value;
+    final calculated = isCalculated;
+    if (calculated) {
+      recordWindFallback(current);
+    }
+    if (current?.toString() == _publishedWind && calculated == _publishedCalculated) {
+      return;
+    }
+    rememberWindValue();
+    if (!calculated && current == null) {
+      recordWindFallback(current);
+    }
+    notifyListeners();
+  }
+
+  void detachWindInputs() {
+    for (final element in _windDependencies) {
+      element.removeListener(_refreshWindFallback);
+    }
+    _windDependencies.clear();
+    _windInputs = null;
+  }
+}
+
+/// Selected TWS/TWA: fresh received field first, otherwise the water-wind triangle.
+class TrueWindNumericDataElement extends SingleValueDoubleConsistentDataElement
+    with TrueWindFallback<SingleValue<double>> {
+  TrueWindNumericDataElement(super.source, super.property, super.staleness);
+
+  SingleValue<double>? get _received {
+    final received = super.value;
+    return received != null &&
+            received.data.isFinite &&
+            (property != Property.trueWindSpeed || received.data >= 0)
+        ? received
+        : null;
+  }
+
+  SingleValue<double>? get _fallback {
+    final solution = windSolution;
+    final number = property == Property.trueWindSpeed ? solution?.speed : solution?.angle;
+    return number == null ? null : SingleValue(number);
+  }
+
+  @override
+  SingleValue<double>? get value => _received ?? _fallback;
+
+  @override
+  bool get isCalculated => _received == null && _fallback != null;
+
+  @override
+  bool updateValue(BoundValue<SingleValue<double>> newValue) {
+    if (!newValue.value.data.isFinite ||
+        (property == Property.trueWindSpeed && newValue.value.data < 0)) {
+      invalidateValue();
+      return false;
+    }
+    final calculated = isCalculated;
+    final accepted = super.updateValue(newValue);
+    if (accepted && calculated != isCalculated) {
+      notifyListeners();
+    }
+    rememberWindValue();
+    return accepted;
+  }
+
+  @override
+  void invalidateValue() {
+    super.invalidateValue();
+    rememberWindValue();
+  }
+
+  @override
+  void recordWindFallback(SingleValue<double>? current) {
+    if (current != null) {
+      addStatsValue(current);
+      addHistoryValue(current);
+    }
+    onValueChange();
+  }
+
+  @override
+  void dispose() {
+    detachWindInputs();
+    stalenessTimer?.cancel();
+    super.dispose();
+  }
+}
+
+class TrueWindDirectionDataElement extends BearingDataElement
+    with TrueWindFallback<AugmentedBearing> {
+  TrueWindDirectionDataElement(Source source, VariationDataElement variation, Staleness staleness)
+    : super(source, variation, Property.trueWindDirection, staleness);
+
+  AugmentedBearing? get _received {
+    final received = super.value;
+    return received != null && received.bearing.isFinite ? received : null;
+  }
+
+  AugmentedBearing? get _fallback {
+    final angle = windInput(Property.trueWindAngle);
+    final heading = _windInputs?[Property.heading.name]?.value;
+    if (angle == null ||
+        !angle.isFinite ||
+        heading is! AugmentedBearing ||
+        !heading.bearing.isFinite) {
+      return null;
+    }
+    return AugmentedBearing((heading.bearing + angle) % 360, variation.value?.data);
+  }
+
+  @override
+  AugmentedBearing? get value => _received ?? _fallback;
+
+  @override
+  bool get isCalculated => _received == null && _fallback != null;
+
+  @override
+  bool updateValue(BoundValue<SingleValue<double>> newValue) {
+    if (!newValue.value.data.isFinite) {
+      invalidateValue();
+      return false;
+    }
+    final calculated = isCalculated;
+    final accepted = super.updateValue(newValue);
+    if (accepted && calculated != isCalculated) {
+      notifyListeners();
+    }
+    rememberWindValue();
+    return accepted;
+  }
+
+  @override
+  void invalidateValue() {
+    super.invalidateValue();
+    rememberWindValue();
+  }
+
+  @override
+  void recordWindFallback(AugmentedBearing? current) {
+    if (current != null) {
+      addStatsValue(current);
+      addHistoryValue(current);
+    }
+    onValueChange();
+  }
+
+  @override
+  void dispose() {
+    detachWindInputs();
+    stalenessTimer?.cancel();
+    super.dispose();
+  }
+}

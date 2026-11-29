@@ -20,6 +20,14 @@ class BwrParser extends SentenceParser {
       _validateFieldValue(fields, index: 6, expected: 'T');
       ret.add(_parseSingleValue(fields[5], Property.waypointBearing));
     }
-    return ret.nonNulls.toList();
+    return [
+      ...ret.nonNulls,
+      boundSingleValue(
+        fields[9].isNotEmpty && fields[5].isNotEmpty && !(fields.length > 12 && fields[12] == 'N')
+            ? 1
+            : 0,
+        Property.activeWaypoint,
+      ),
+    ];
   }
 }

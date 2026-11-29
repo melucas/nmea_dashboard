@@ -37,3 +37,9 @@ the same template more than once and customize each copy.
 Templates are bundled with the application and work offline. Updates do not
 overwrite your saved pages. Reset to defaults still replaces the complete
 page list with the original defaults; use Add from template to add one page.
+
+The Navigation template includes blue COG/waypoint overlays; its page editor
+has a Show COG marker switch. Overlays require compatible true heading and
+fresh input. The waypoint marker is hidden when waypoint data is inactive
+or unavailable. Existing original Navigation template pages are recognized
+without deleting/recreating them.

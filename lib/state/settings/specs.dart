@@ -96,6 +96,18 @@ class MultiWindSpec {
   Map<String, dynamic> toJson() => _$MultiWindSpecToJson(this);
 }
 
+/// Navigation-only overlays on the bow-relative wind dial.
+@JsonSerializable()
+class NavigationSpec {
+  @JsonKey(defaultValue: true)
+  final bool showCog;
+
+  const NavigationSpec({this.showCog = true});
+
+  factory NavigationSpec.fromJson(Map<String, dynamic> json) => _$NavigationSpecFromJson(json);
+  Map<String, dynamic> toJson() => _$NavigationSpecToJson(this);
+}
+
 /// A serializable specification that may be used to recreate a table
 /// of data elements.
 @JsonSerializable(explicitToJson: true)
@@ -118,6 +130,9 @@ class DataPageSpec extends ChangeNotifier {
   @JsonKey(includeIfNull: false)
   final String? windCenter;
 
+  @JsonKey(includeIfNull: false)
+  final NavigationSpec? navigation;
+
   /// Four readouts per side, ordered down the left then down the right.
   @JsonKey(includeIfNull: false)
   final List<DataCellSpec>? windCells;
@@ -135,9 +150,17 @@ class DataPageSpec extends ChangeNotifier {
     this.layout = 'grid',
     this.multiWind,
     this.windCenter,
+    NavigationSpec? navigation,
     List<DataCellSpec>? windCells,
     SpecKey? key,
-  }) : windCells = layout == 'windReadouts'
+  }) : navigation =
+           navigation ??
+           (layout == 'windReadouts' &&
+                   windCells?.map((c) => c.element).join(',') ==
+                       'speedOverGround,courseOverGround,heading,depthUncalibrated,waypointRange,waypointBearing,crossTrackError,gpsPosition'
+               ? const NavigationSpec()
+               : null),
+       windCells = layout == 'windReadouts'
            ? [
                ...?windCells,
                for (int i = windCells?.length ?? 0; i < 8; i++)

@@ -17,12 +17,21 @@ class WindPageContents extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dataSet = context.watch<DataSet>();
-    final showTrueSpeed = context.watch<DataPageSpec>().windCenter == 'trueWindSpeed';
+    final page = context.watch<DataPageSpec>();
+    final navigation = page.layout == 'windReadouts' ? page.navigation : null;
+    final showTrueSpeed = page.windCenter == 'trueWindSpeed';
     final properties = [
       Property.apparentWindSpeed,
       Property.apparentWindAngle,
       Property.trueWindSpeed,
       Property.trueWindAngle,
+      if (navigation != null) ...[
+        Property.heading,
+        Property.courseOverGround,
+        Property.waypointBearing,
+        Property.waypointRange,
+        Property.activeWaypoint,
+      ],
     ];
     final elements = properties.map((p) => dataSet.find(Source.network, p.name)).toList();
     return ListenableBuilder(
@@ -33,15 +42,56 @@ class WindPageContents extends StatelessWidget {
           return value is SingleValue<double> ? value.data : null;
         }
 
-        return Padding(
+        double? bearing(int index) {
+          final value = elements[index]?.value;
+          return value is AugmentedBearing ? value.bearing : null;
+        }
+
+        final heading = navigation == null ? null : bearing(4);
+        final active = navigation == null ? null : elements[8]?.value;
+        final range = navigation == null ? null : value(7);
+        final hasWaypoint =
+            active is SingleValue<int> &&
+            active.data == 1 &&
+            range != null &&
+            range.isFinite &&
+            range >= 0;
+        final cog = navigation?.showCog == true ? windRelativeBearing(bearing(5), heading) : null;
+        final waypoint = navigation != null && hasWaypoint
+            ? windRelativeBearing(bearing(6), heading)
+            : null;
+        final instrument = Padding(
           padding: const EdgeInsets.all(8),
           child: WindInstrument(
             showTrueSpeed: showTrueSpeed,
+            trueSpeedCalculated: elements[2]?.isCalculated ?? false,
+            trueAngleCalculated: elements[3]?.isCalculated ?? false,
+            cogAngle: cog,
+            waypointAngle: waypoint,
             apparentSpeed: value(0),
             apparentAngle: value(1),
             trueSpeed: value(2),
             trueAngle: value(3),
           ),
+        );
+        if (navigation == null) {
+          return instrument;
+        }
+        return Column(
+          children: [
+            Expanded(child: instrument),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                (navigation.showCog || hasWaypoint) && (heading == null || !heading.isFinite)
+                    ? 'Navigation markers: true heading unavailable'
+                    : '${navigation.showCog ? (cog == null ? "COG unavailable" : "C: COG") : "COG off"}'
+                          '  |  ${waypoint == null ? "WPT unavailable / inactive" : "W: waypoint"}',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
+          ],
         );
       },
     );

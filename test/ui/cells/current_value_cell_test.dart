@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nmea_dashboard/state/common.dart';
 import 'package:nmea_dashboard/state/data_element.dart';
+import 'package:nmea_dashboard/state/derived_data.dart';
 import 'package:nmea_dashboard/state/formatting.dart';
 import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:nmea_dashboard/state/settings/ui.dart';
@@ -56,6 +57,44 @@ void main() {
   }
 
   group('CurrentValueCell', () {
+    testWidgets('marks calculated true wind and removes CALC when a received value arrives', (
+      tester,
+    ) async {
+      final inputs = <String, DataElement>{
+        for (final p in [
+          Property.apparentWindSpeed,
+          Property.apparentWindAngle,
+          Property.speedThroughWater,
+        ])
+          p.name: ConsistentDataElement<SingleValue<double>>(source, p, null),
+      };
+      final element = TrueWindNumericDataElement(source, Property.trueWindSpeed, null);
+      element.bindWindInputs(inputs);
+      for (final (p, v) in [
+        (Property.apparentWindSpeed, 10.0),
+        (Property.apparentWindAngle, 0.0),
+        (Property.speedThroughWater, 5.0),
+      ]) {
+        inputs[p.name]!.updateValue(BoundValue<SingleValue<double>>(source, p, SingleValue(v)));
+      }
+      await pumpCell(
+        tester,
+        CurrentValueCell(
+          element: element,
+          formatter: formatter,
+          spec: DataCellSpec(source.name, Property.trueWindSpeed.name, 'current', 'knots'),
+        ),
+      );
+      expect(find.text('CALC'), findsOneWidget);
+      expect(find.text('9.7'), findsOneWidget);
+      element.updateValue(BoundValue(source, Property.trueWindSpeed, SingleValue(7.0)));
+      await tester.pump();
+      expect(find.text('CALC'), findsNothing);
+      expect(find.text('13.6'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      element.dispose();
+    });
+
     testWidgets('uses defaults when not overridden in spec', (tester) async {
       await pumpCell(
         tester,

@@ -107,6 +107,7 @@ enum Property {
   water1Level('Fresh Water 1 Level', 'Water 1', Dimension.percentage, group: Group.systems),
   waterTemperature('Water temperature', 'Water', Dimension.temperature, group: Group.environment),
   water2Level('Fresh Water 2 Level', 'Water 2', Dimension.percentage, group: Group.systems),
+  activeWaypoint('Active waypoint data', 'Wpt active', Dimension.integer, group: Group.navigation),
   waypointBearing('Bearing to waypoint', 'Wpt Brg', Dimension.bearing, group: Group.navigation),
   waypointRange('Range to waypoint', 'Wpt Rng', Dimension.distance, group: Group.navigation),
   waypointTime('Time to waypoint', 'Wpt Time', Dimension.duration, group: Group.navigation),
