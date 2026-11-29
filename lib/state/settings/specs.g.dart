@@ -55,6 +55,7 @@ DataPageSpec _$DataPageSpecFromJson(Map<String, dynamic> json) => DataPageSpec(
       ? null
       : MultiWindSpec.fromJson(json['multiWind'] as Map<String, dynamic>),
   windCenter: json['windCenter'] as String?,
+  windDampingSeconds: (json['windDampingSeconds'] as num?)?.toInt(),
   navigation: json['navigation'] == null
       ? null
       : NavigationSpec.fromJson(json['navigation'] as Map<String, dynamic>),
@@ -68,6 +69,7 @@ Map<String, dynamic> _$DataPageSpecToJson(DataPageSpec instance) => <String, dyn
   'layout': instance.layout,
   'multiWind': ?instance.multiWind?.toJson(),
   'windCenter': ?instance.windCenter,
+  'windDampingSeconds': ?instance.windDampingSeconds,
   'navigation': ?instance.navigation?.toJson(),
   'windCells': ?instance.windCells?.map((e) => e.toJson()).toList(),
   'cells': instance.cells.map((e) => e.toJson()).toList(),

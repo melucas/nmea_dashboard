@@ -130,6 +130,10 @@ class DataPageSpec extends ChangeNotifier {
   @JsonKey(includeIfNull: false)
   final String? windCenter;
 
+  /// Wind display response time in seconds; zero disables damping.
+  @JsonKey(includeIfNull: false)
+  final int? windDampingSeconds;
+
   @JsonKey(includeIfNull: false)
   final NavigationSpec? navigation;
 
@@ -150,6 +154,7 @@ class DataPageSpec extends ChangeNotifier {
     this.layout = 'grid',
     this.multiWind,
     this.windCenter,
+    this.windDampingSeconds,
     NavigationSpec? navigation,
     List<DataCellSpec>? windCells,
     SpecKey? key,
@@ -302,4 +307,19 @@ class AlarmSpec {
   factory AlarmSpec.fromJson(Map<String, dynamic> json) => _$AlarmSpecFromJson(json);
 
   Map<String, dynamic> toJson() => _$AlarmSpecToJson(this);
+}
+
+/// Display response times, distinct from per-cell averaging windows.
+enum WindDamping {
+  off('Off', Duration.zero),
+  light('Light (2 s)', Duration(seconds: 2)),
+  medium('Medium (5 s)', Duration(seconds: 5)),
+  heavy('Heavy (10 s)', Duration(seconds: 10));
+
+  final String description;
+  final Duration response;
+  const WindDamping(this.description, this.response);
+
+  static WindDamping fromSeconds(int? seconds) =>
+      values.firstWhere((value) => value.response.inSeconds == seconds, orElse: () => off);
 }

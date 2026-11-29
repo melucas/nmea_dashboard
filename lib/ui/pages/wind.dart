@@ -6,6 +6,8 @@ import 'package:nmea_dashboard/state/common.dart';
 import 'package:nmea_dashboard/state/data_set.dart';
 import 'package:nmea_dashboard/state/values.dart';
 import 'package:nmea_dashboard/state/settings/specs.dart';
+import 'package:nmea_dashboard/state/settings/page.dart';
+import 'package:nmea_dashboard/ui/forms/edit_page.dart';
 import 'package:nmea_dashboard/ui/instruments/wind.dart';
 import 'package:provider/provider.dart';
 
@@ -18,6 +20,7 @@ class WindPageContents extends StatelessWidget {
   Widget build(BuildContext context) {
     final dataSet = context.watch<DataSet>();
     final page = context.watch<DataPageSpec>();
+    final response = WindDamping.fromSeconds(page.windDampingSeconds).response;
     final navigation = page.layout == 'windReadouts' ? page.navigation : null;
     final showTrueSpeed = page.windCenter == 'trueWindSpeed';
     final properties = [
@@ -62,16 +65,30 @@ class WindPageContents extends StatelessWidget {
             : null;
         final instrument = Padding(
           padding: const EdgeInsets.all(8),
-          child: WindInstrument(
-            showTrueSpeed: showTrueSpeed,
-            trueSpeedCalculated: elements[2]?.isCalculated ?? false,
-            trueAngleCalculated: elements[3]?.isCalculated ?? false,
-            cogAngle: cog,
-            waypointAngle: waypoint,
-            apparentSpeed: value(0),
-            apparentAngle: value(1),
-            trueSpeed: value(2),
-            trueAngle: value(3),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: () {
+              final settings = context.read<PageSettings>();
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => EditPagePage(pageSpec: page, onCreate: settings.setPage),
+                ),
+              );
+            },
+            child: DampedWindInstrument(
+              response: response,
+              instrument: WindInstrument(
+                showTrueSpeed: showTrueSpeed,
+                trueSpeedCalculated: elements[2]?.isCalculated ?? false,
+                trueAngleCalculated: elements[3]?.isCalculated ?? false,
+                cogAngle: cog,
+                waypointAngle: waypoint,
+                apparentSpeed: value(0),
+                apparentAngle: value(1),
+                trueSpeed: value(2),
+                trueAngle: value(3),
+              ),
+            ),
           ),
         );
         if (navigation == null) {

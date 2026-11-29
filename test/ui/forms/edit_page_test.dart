@@ -34,6 +34,29 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('wind damping changes only on Save and keeps the page identity', (tester) async {
+      final original = DataPageSpec('Wind', [], layout: 'wind', windDampingSeconds: 5);
+      DataPageSpec? saved;
+      await pumpForm(tester, original, onCreate: (value) => saved = value);
+      final field = find.byType(DropdownButtonFormField<WindDamping>);
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Light (2 s)').last);
+      await tester.pumpAndSettle();
+      expect(saved, isNull);
+      expect(original.windDampingSeconds, 5);
+      await tester.tap(find.text('SAVE'));
+      await tester.pump();
+      expect(saved!.windDampingSeconds, 2);
+      expect(saved!.key, original.key);
+    });
+
+    testWidgets('grid pages do not expose wind damping', (tester) async {
+      await pumpForm(tester, DataPageSpec('Grid', [_makeCell()]));
+      expect(find.byType(DropdownButtonFormField<WindDamping>), findsNothing);
+    });
+
     testWidgets('selects and saves true wind centre value', (tester) async {
       DataPageSpec? saved;
       await pumpForm(

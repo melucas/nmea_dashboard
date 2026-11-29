@@ -147,3 +147,16 @@ This assumes the current course and speed continue. It is not a prediction of
 planned sailing tacks, future speed or the complete remaining route, and is
 not an estimated clock time of arrival. Existing page fields are not replaced
 automatically; choose this field in whichever box you prefer.
+
+# Wind damping
+
+Long press the wind dial, or tap the page settings icon, to open this editor.
+Wind damping is saved separately for each wind page: Off (the default),
+Light (2 s), Medium (5 s), or Heavy (10 s). Save to apply changes; going back
+leaves the page unchanged. Copied pages include their damping setting.
+
+Damping smooths the dial's wind speeds and apparent/true wind pointers.
+Longer exponential response times reduce movement but follow changes more slowly;
+these are not averaging windows. Missing/stale readings disappear immediately,
+and the first valid reading appears immediately. Incoming data, calculations,
+alarms, navigation markers and numeric boxes' averaging remain unchanged.

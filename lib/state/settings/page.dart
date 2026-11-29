@@ -29,8 +29,22 @@ class PageSettings with ChangeNotifier {
   /// Creates a settings page from the supplied prefs, or from defaults if
   /// the shared prefs are missing or invalid.
   PageSettings(this._prefs, String defaultJson) {
-    if (!_useJson(prefJson(_prefs, _prefKey, _log), 'shared preferences')) {
+    final stored = prefJson(_prefs, _prefKey, _log);
+    final legacyDamping = _prefs.getInt('ui_wind_damping_seconds');
+    // Migrate the short-lived global setting only for existing saved wind pages.
+    if (legacyDamping != null && stored is List) {
+      for (final page in stored) {
+        if (page is Map<String, dynamic> &&
+            ['wind', 'multiWind', 'windReadouts'].contains(page['layout'])) {
+          page.putIfAbsent('windDampingSeconds', () => legacyDamping);
+        }
+      }
+    }
+    if (!_useJson(stored, 'shared preferences')) {
       _useJson(decodeJson(defaultJson, 'default pages', _log), 'defaults');
+    }
+    if (legacyDamping != null) {
+      _prefs.setString(_prefKey, toJson()).then((_) => _prefs.remove('ui_wind_damping_seconds'));
     }
   }
 

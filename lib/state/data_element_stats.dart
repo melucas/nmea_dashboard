@@ -4,6 +4,7 @@
 
 import 'dart:async';
 import 'dart:collection';
+import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
@@ -118,4 +119,51 @@ class Stats<V extends Value> with ChangeNotifier {
 
   /// The most recent value in the window, if it exists
   V? get last => _accumulator.last();
+}
+
+/// Time-based display smoothing. It owns no source data, timer or alarm state.
+class DampedDisplayValue {
+  final bool angular;
+  final double tolerance;
+  double? _value;
+  double? _target;
+
+  DampedDisplayValue({this.angular = false, this.tolerance = 0.001});
+
+  double? get value => _value;
+  bool get settled => _value == _target;
+
+  double _normalize(double value) => angular ? (value + 180) % 360 - 180 : value;
+  double _difference(double target, double current) =>
+      angular ? (target - current + 180) % 360 - 180 : target - current;
+
+  /// Missing/stale fields and first valid readings change immediately.
+  void setTarget(double? sample, {bool reset = false}) {
+    _target = sample != null && sample.isFinite ? _normalize(sample) : null;
+    if (reset ||
+        _target == null ||
+        _value == null ||
+        _difference(_target!, _value!).abs() <= tolerance) {
+      _value = _target;
+    }
+  }
+
+  void advance(Duration elapsed, Duration response) {
+    if (_target == null || _value == null) {
+      return;
+    }
+    if (response <= Duration.zero) {
+      _value = _target;
+      return;
+    }
+    if (elapsed <= Duration.zero) {
+      return;
+    }
+    final alpha = 1 - math.exp(-elapsed.inMicroseconds / response.inMicroseconds);
+    final difference = _difference(_target!, _value!);
+    _value = _normalize(_value! + difference * alpha);
+    if (_difference(_target!, _value!).abs() <= tolerance) {
+      _value = _target;
+    }
+  }
 }

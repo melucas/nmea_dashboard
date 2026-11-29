@@ -34,6 +34,41 @@ void main() {
     );
   });
 
+  test('wind damping persists per page and survives clipboard copies', () async {
+    final prefs = await _prefs();
+    final settings = PageSettings(prefs, _pageJson1);
+    final light = DataPageSpec('Light', [], layout: 'wind', windDampingSeconds: 2);
+    final heavy = DataPageSpec('Heavy', [], layout: 'windReadouts', windDampingSeconds: 10);
+    settings.replacePages([light, heavy]);
+    final restored = PageSettings(prefs, _pageJson1).dataPageSpecs.toList();
+    expect(restored.map((p) => p.windDampingSeconds), [2, 10]);
+    final copy = PageSettings.pageFromClipboard(PageSettings.pageToClipboard(heavy));
+    expect(copy!.windDampingSeconds, 10);
+    expect(DataPageSpec.fromJson({'name': 'Old', 'cells': []}).windDampingSeconds, isNull);
+    expect(WindDamping.fromSeconds(123), WindDamping.off);
+  });
+
+  test('legacy global damping migrates once without replacing explicit page values', () async {
+    final prefs = await _prefs({
+      'ui_wind_damping_seconds': 5,
+      'page_v1': json.encode([
+        {'name': 'Old wind', 'layout': 'wind', 'cells': []},
+        {'name': 'Configured', 'layout': 'multiWind', 'cells': [], 'windDampingSeconds': 2},
+        {'name': 'Grid', 'cells': []},
+      ]),
+    });
+    final settings = PageSettings(prefs, _pageJson1);
+    expect(settings.dataPageSpecs.map((p) => p.windDampingSeconds), [5, 2, null]);
+    await Future<void>.delayed(Duration.zero);
+    expect(prefs.containsKey('ui_wind_damping_seconds'), isFalse);
+    expect(PageSettings(prefs, _pageJson1).dataPageSpecs.map((p) => p.windDampingSeconds), [
+      5,
+      2,
+      null,
+    ]);
+    expect(DataPageSpec('New', [], layout: 'wind').windDampingSeconds, isNull);
+  });
+
   test('template copies and edited side cells persist without replacing existing pages', () async {
     final prefs = await _prefs();
     final settings = PageSettings(prefs, _pageJson1);

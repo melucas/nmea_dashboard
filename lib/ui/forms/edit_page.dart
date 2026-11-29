@@ -69,6 +69,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
   late List<DataCellSpec> _cells;
   MultiWindSpec? _multiWind;
   String? _windCenter;
+  late WindDamping _windDamping;
   List<DataCellSpec>? _windCells;
   NavigationSpec? _navigation;
   // Incremented on each paste to force all fields to rebuild from the new state.
@@ -82,6 +83,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
     _cells = widget._pageSpec.cells;
     _multiWind = widget._pageSpec.multiWind;
     _windCenter = widget._pageSpec.windCenter;
+    _windDamping = WindDamping.fromSeconds(widget._pageSpec.windDampingSeconds);
     _windCells = widget._pageSpec.windCells;
     _navigation = widget._pageSpec.navigation;
     super.initState();
@@ -111,6 +113,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
         layout: _layout,
         multiWind: _savedMultiWind,
         windCenter: _windCenter,
+        windDampingSeconds: _windDamping.response.inSeconds,
         windCells: _windCells,
         navigation: _navigation,
       ),
@@ -131,6 +134,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
       _cells = spec.cells;
       _multiWind = spec.multiWind;
       _windCenter = spec.windCenter;
+      _windDamping = WindDamping.fromSeconds(spec.windDampingSeconds);
       _windCells = spec.windCells;
       _navigation = spec.navigation;
       _pasteCount++;
@@ -186,6 +190,21 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
                     },
                   ),
                 if (_layout == 'wind' || _layout == 'multiWind' || _layout == 'windReadouts')
+                  buildDropdownBox<WindDamping>(
+                    label: 'Wind damping',
+                    items: WindDamping.values
+                        .map((value) => DropdownEntry(value: value, text: value.description))
+                        .toList(),
+                    initialValue: _windDamping,
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() {
+                          _windDamping = value;
+                        });
+                      }
+                    },
+                  ),
+                if (_layout == 'wind' || _layout == 'multiWind' || _layout == 'windReadouts')
                   const Text(
                     'Instruments use live network data. Grid cells are retained when switching layouts.',
                   ),
@@ -202,6 +221,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
                   layout: _layout,
                   multiWind: _savedMultiWind,
                   windCenter: _windCenter,
+                  windDampingSeconds: _windDamping.response.inSeconds,
                   windCells: _windCells,
                   navigation: _navigation,
                   key: widget._pageSpec.key,

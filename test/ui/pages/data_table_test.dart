@@ -120,6 +120,39 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
+    testWidgets('long pressing any wind layout opens the existing page editor', (tester) async {
+      await setUpWith(tester, {});
+      for (final layout in ['wind', 'multiWind', 'windReadouts']) {
+        pageSpec = DataPageSpec('Wind', [], layout: layout, windDampingSeconds: 5);
+        await pumpPage(tester);
+        expect(
+          tester.widget<DampedWindInstrument>(find.byType(DampedWindInstrument)).response,
+          const Duration(seconds: 5),
+        );
+        await tester.longPress(find.byType(WindInstrument));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Edit page'), findsOneWidget);
+        final field = find.byType(DropdownButtonFormField<WindDamping>);
+        await tester.scrollUntilVisible(
+          field,
+          200,
+          scrollable: find
+              .descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable))
+              .first,
+        );
+        expect(field, findsOneWidget);
+        await tester.pageBack();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(WindInstrument), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
+      await tester.runAsync(() async {
+        dataSet.dispose();
+      });
+    });
+
     testWidgets('shows the dialog when an unacknowledged warning is present', (tester) async {
       await setUpWith(tester, {});
       manager.setAlarm(_warning());

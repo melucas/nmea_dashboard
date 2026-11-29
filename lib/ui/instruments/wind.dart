@@ -4,6 +4,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:nmea_dashboard/state/data_element_stats.dart';
 import 'package:nmea_dashboard/state/common.dart';
 import 'package:nmea_dashboard/state/formatting.dart';
 import 'package:nmea_dashboard/state/values.dart';
@@ -172,6 +174,124 @@ class WindInstrument extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Display-only filtering around the presentation widget. Incoming values,
+/// calculated fields, side cells and alarms retain their original inputs.
+class DampedWindInstrument extends StatefulWidget {
+  final WindInstrument instrument;
+  final Duration response;
+
+  const DampedWindInstrument({required this.instrument, required this.response, super.key});
+
+  @override
+  State<DampedWindInstrument> createState() => _DampedWindInstrumentState();
+}
+
+class _DampedWindInstrumentState extends State<DampedWindInstrument>
+    with SingleTickerProviderStateMixin {
+  final _fields = [
+    DampedDisplayValue(),
+    DampedDisplayValue(angular: true, tolerance: 0.05),
+    DampedDisplayValue(),
+    DampedDisplayValue(angular: true, tolerance: 0.05),
+  ];
+  late final Ticker _ticker;
+  Duration _lastElapsed = Duration.zero;
+  bool _enabled = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_tick);
+    _setTargets(reset: true);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final enabled = TickerMode.valuesOf(context).enabled;
+    if (_enabled != enabled) {
+      _enabled = enabled;
+      // Hidden pages do not keep animating or retain an old filtered reading.
+      _setTargets(reset: true);
+    }
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(DampedWindInstrument oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _setTargets(
+      reset: widget.response != oldWidget.response || !_enabled,
+      oldInstrument: oldWidget.instrument,
+    );
+    _schedule();
+  }
+
+  void _setTargets({required bool reset, WindInstrument? oldInstrument}) {
+    final input = widget.instrument;
+    final samples = [input.apparentSpeed, input.apparentAngle, input.trueSpeed, input.trueAngle];
+    for (int i = 0; i < _fields.length; i++) {
+      final sourceChanged =
+          oldInstrument != null &&
+          ((i == 2 && oldInstrument.trueSpeedCalculated != input.trueSpeedCalculated) ||
+              (i == 3 && oldInstrument.trueAngleCalculated != input.trueAngleCalculated));
+      _fields[i].setTarget(
+        samples[i],
+        reset: reset || sourceChanged || widget.response == Duration.zero,
+      );
+    }
+  }
+
+  void _schedule() {
+    final moving =
+        _enabled && widget.response > Duration.zero && _fields.any((field) => !field.settled);
+    if (moving && !_ticker.isActive) {
+      _lastElapsed = Duration.zero;
+      _ticker.start();
+    } else if (!moving && _ticker.isActive) {
+      _ticker.stop();
+    }
+  }
+
+  void _tick(Duration elapsed) {
+    final delta = elapsed - _lastElapsed;
+    // Twenty display updates per second is sufficient for these instruments.
+    if (delta < const Duration(milliseconds: 50)) {
+      return;
+    }
+    _lastElapsed = elapsed;
+    setState(() {
+      for (final field in _fields) {
+        field.advance(delta, widget.response);
+      }
+    });
+    _schedule();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final input = widget.instrument;
+    return WindInstrument(
+      apparentSpeed: _fields[0].value,
+      apparentAngle: _fields[1].value,
+      trueSpeed: _fields[2].value,
+      trueAngle: _fields[3].value,
+      showTrueSpeed: input.showTrueSpeed,
+      speedFormatter: input.speedFormatter,
+      trueSpeedCalculated: input.trueSpeedCalculated,
+      trueAngleCalculated: input.trueAngleCalculated,
+      cogAngle: input.cogAngle,
+      waypointAngle: input.waypointAngle,
+    );
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
   }
 }
 

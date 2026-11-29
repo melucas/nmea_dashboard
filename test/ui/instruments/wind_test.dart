@@ -8,6 +8,84 @@ import 'package:nmea_dashboard/state/formatting.dart';
 import 'package:nmea_dashboard/ui/instruments/wind.dart';
 
 void main() {
+  testWidgets('wind damping smooths display only and clears missing readings immediately', (
+    tester,
+  ) async {
+    Future<void> show(
+      WindInstrument input, {
+      Duration response = const Duration(seconds: 2),
+      bool enabled = true,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TickerMode(
+              enabled: enabled,
+              child: DampedWindInstrument(instrument: input, response: response),
+            ),
+          ),
+        ),
+      );
+    }
+
+    WindInstrument displayed() => tester.widget<WindInstrument>(find.byType(WindInstrument));
+    await show(WindInstrument(apparentSpeed: 10, apparentAngle: 179));
+    expect(displayed().apparentSpeed, 10);
+    final input = WindInstrument(
+      apparentSpeed: 20,
+      apparentAngle: -179,
+      cogAngle: 40,
+      waypointAngle: 50,
+    );
+    await show(input);
+    await tester.pump(const Duration(seconds: 1));
+    expect(displayed().apparentSpeed, inExclusiveRange(10, 20));
+    expect(displayed().apparentAngle!.abs(), greaterThan(179));
+    expect(input.apparentSpeed, 20);
+    expect(displayed().cogAngle, 40);
+    expect(displayed().waypointAngle, 50);
+    await show(WindInstrument());
+    expect(displayed().apparentSpeed, isNull);
+    expect(displayed().apparentAngle, isNull);
+    await show(WindInstrument(apparentSpeed: 30));
+    expect(displayed().apparentSpeed, 30);
+    await show(WindInstrument(apparentSpeed: 40), response: Duration.zero);
+    expect(displayed().apparentSpeed, 40);
+    await show(WindInstrument(apparentSpeed: 50), enabled: false);
+    expect(displayed().apparentSpeed, 50);
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('changing calculated wind source resets its display without blending sources', (
+    tester,
+  ) async {
+    Future<void> show(WindInstrument input) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DampedWindInstrument(instrument: input, response: const Duration(seconds: 2)),
+          ),
+        ),
+      );
+    }
+
+    await show(WindInstrument(trueSpeed: 10, trueAngle: 20));
+    await show(
+      WindInstrument(
+        trueSpeed: 30,
+        trueAngle: 60,
+        trueSpeedCalculated: true,
+        trueAngleCalculated: true,
+      ),
+    );
+    final displayed = tester.widget<WindInstrument>(find.byType(WindInstrument));
+    expect(displayed.trueSpeed, 30);
+    expect(displayed.trueAngle, 60);
+    expect(displayed.trueSpeedCalculated, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   group('wind dial geometry', () {
     test('relative navigation angles wrap and require valid true heading', () {
       expect(windRelativeBearing(5, 355), 10);
