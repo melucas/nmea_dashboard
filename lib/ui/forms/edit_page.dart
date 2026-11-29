@@ -71,6 +71,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
   String? _windCenter;
   late WindDamping _windDamping;
   List<DataCellSpec>? _windCells;
+  List<DataCellSpec>? _multiCells;
   NavigationSpec? _navigation;
   // Incremented on each paste to force all fields to rebuild from the new state.
   int _pasteCount = 0;
@@ -85,6 +86,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
     _windCenter = widget._pageSpec.windCenter;
     _windDamping = WindDamping.fromSeconds(widget._pageSpec.windDampingSeconds);
     _windCells = widget._pageSpec.windCells;
+    _multiCells = widget._pageSpec.multiCells;
     _navigation = widget._pageSpec.navigation;
     super.initState();
   }
@@ -115,6 +117,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
         windCenter: _windCenter,
         windDampingSeconds: _windDamping.response.inSeconds,
         windCells: _windCells,
+        multiCells: _multiCells,
         navigation: _navigation,
       ),
     );
@@ -136,6 +139,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
       _windCenter = spec.windCenter;
       _windDamping = WindDamping.fromSeconds(spec.windDampingSeconds);
       _windCells = spec.windCells;
+      _multiCells = spec.multiCells;
       _navigation = spec.navigation;
       _pasteCount++;
     });
@@ -223,6 +227,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
                   windCenter: _windCenter,
                   windDampingSeconds: _windDamping.response.inSeconds,
                   windCells: _windCells,
+                  multiCells: _multiCells,
                   navigation: _navigation,
                   key: widget._pageSpec.key,
                 ),
@@ -321,6 +326,20 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
 
   List<Widget> _buildMultiWindFields() {
     final options = _multiWind ?? const MultiWindSpec();
+    if (_multiCells != null) {
+      return [
+        buildDropdownBox<bool>(
+          label: 'Top value',
+          items: [
+            DropdownEntry(value: false, text: 'First reading'),
+            DropdownEntry(value: true, text: 'Second reading'),
+          ],
+          initialValue: options.depthOnTop,
+          onChanged: (value) => _updateMultiWind(depthOnTop: value),
+        ),
+        const Text('Long press either stacked reading to choose its data, units and averaging.'),
+      ];
+    }
     final speedFormats = formattersFor(Dimension.speed);
     final depthFormats = formattersFor(Dimension.depth);
     return [

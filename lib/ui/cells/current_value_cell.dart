@@ -18,6 +18,10 @@ class CurrentValueCell extends HeadingContentsCell {
   }) : super(
          heading: spec.name ?? (element.shortName.isEmpty ? ' ' : element.shortName),
          units: formatter.units ?? ' ',
+         unitsWidget: ChangeNotifierProvider<DataElement>.value(
+           value: element,
+           child: _Units(formatter.units ?? ' '),
+         ),
          content: ChangeNotifierProvider<DataElement>.value(
            value: element,
            child: _Value(formatter),
@@ -44,16 +48,31 @@ class _Value extends StatelessWidget {
         heightFactor: formatter.heightFraction,
         child: FittedBox(
           fit: BoxFit.contain,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(formatter.format(value), textAlign: TextAlign.center),
-              if (element.isCalculated) ...[
-                const SizedBox(width: 5),
-                const CalculatedValueIndicator(size: 12),
-              ],
-            ],
-          ),
+          child: Text(formatter.format(value), textAlign: TextAlign.center),
+        ),
+      ),
+    );
+  }
+}
+
+class _Units extends StatelessWidget {
+  final String units;
+
+  const _Units(this.units);
+
+  @override
+  Widget build(BuildContext context) {
+    final calculated = context.select<DataElement, bool>((element) => element.isCalculated);
+    return FittedBox(
+      fit: BoxFit.contain,
+      child: DefaultTextStyle(
+        style: Theme.of(context).textTheme.headlineMedium!,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(units),
+            if (calculated) ...[const SizedBox(width: 4), const CalculatedValueIndicator(size: 12)],
+          ],
         ),
       ),
     );

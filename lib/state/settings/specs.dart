@@ -5,6 +5,8 @@
 import 'package:flutter/material.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:logging/logging.dart';
+import 'package:nmea_dashboard/state/common.dart';
+import 'package:nmea_dashboard/state/formatting.dart';
 
 // Use `dart run build_runner build` to update the generated specs.g.dart.
 
@@ -141,6 +143,10 @@ class DataPageSpec extends ChangeNotifier {
   @JsonKey(includeIfNull: false)
   final List<DataCellSpec>? windCells;
 
+  /// Optional editable stacked readings, first slot then second slot.
+  @JsonKey(includeIfNull: false)
+  List<DataCellSpec>? multiCells;
+
   /// A map from a CellKey to the list index for fast lookup.
   @JsonKey(includeToJson: false, includeFromJson: false)
   final Map<SpecKey, int> _cellMap;
@@ -155,10 +161,12 @@ class DataPageSpec extends ChangeNotifier {
     this.multiWind,
     this.windCenter,
     this.windDampingSeconds,
+    List<DataCellSpec>? multiCells,
     NavigationSpec? navigation,
     List<DataCellSpec>? windCells,
     SpecKey? key,
-  }) : navigation =
+  }) : multiCells = multiCells == null ? null : [...multiCells],
+       navigation =
            navigation ??
            (layout == 'windReadouts' &&
                    windCells?.map((c) => c.element).join(',') ==
@@ -177,15 +185,54 @@ class DataPageSpec extends ChangeNotifier {
     for (int i = 0; i < cells.length; i++) {
       _cellMap[cells[i].key] = i;
     }
+    for (int i = this.multiCells?.length ?? 2; i < 2; i++) {
+      this.multiCells!.add(defaultMultiCells[i]);
+    }
   }
 
   /// Returns true iff the page contains the supplied cellKey.
   bool containsCell(SpecKey cellKey) {
-    return _cellMap[cellKey] != null || (windCells?.any((c) => c.key == cellKey) ?? false);
+    return _cellMap[cellKey] != null ||
+        (windCells?.any((c) => c.key == cellKey) ?? false) ||
+        (multiCells?.any((c) => c.key == cellKey) ?? false);
+  }
+
+  /// Legacy defaults become ordinary cell definitions on the first saved edit.
+  List<DataCellSpec> get defaultMultiCells {
+    final options = multiWind ?? const MultiWindSpec();
+    return [
+      DataCellSpec(
+        'network',
+        'speedThroughWater',
+        'current',
+        formattersFor(Dimension.speed).containsKey(options.speedFormat)
+            ? options.speedFormat
+            : 'knots',
+      ),
+      DataCellSpec(
+        'network',
+        options.depthWithOffset ? 'depthWithOffset' : 'depthUncalibrated',
+        'current',
+        formattersFor(Dimension.depth).containsKey(options.depthFormat)
+            ? options.depthFormat
+            : 'meters',
+      ),
+    ];
+  }
+
+  void updateMultiCell(int index, DataCellSpec cellSpec) {
+    multiCells ??= defaultMultiCells;
+    multiCells![index] = cellSpec;
+    notifyListeners();
   }
 
   /// Updates the supplied specification, assuming its key was already present.
   void updateCell(DataCellSpec cellSpec) {
+    final multiIndex = multiCells?.indexWhere((c) => c.key == cellSpec.key) ?? -1;
+    if (multiIndex >= 0) {
+      updateMultiCell(multiIndex, cellSpec);
+      return;
+    }
     final windIndex = windCells?.indexWhere((c) => c.key == cellSpec.key) ?? -1;
     if (windIndex >= 0) {
       windCells![windIndex] = cellSpec;

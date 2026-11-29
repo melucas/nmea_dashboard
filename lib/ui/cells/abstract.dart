@@ -93,6 +93,7 @@ abstract class HeadingContentsCell extends SpecCell {
   HeadingContentsCell({
     required String heading,
     required String units,
+    Widget? unitsWidget,
     required content,
     required super.spec,
     super.alarmState,
@@ -105,7 +106,7 @@ abstract class HeadingContentsCell extends SpecCell {
              ),
              children: <Widget>[
                LayoutId(id: _Component.heading, child: _CellHeading(heading)),
-               LayoutId(id: _Component.units, child: _CellUnits(units)),
+               LayoutId(id: _Component.units, child: unitsWidget ?? _CellUnits(units)),
                LayoutId(id: _Component.content, child: content),
              ],
            ),

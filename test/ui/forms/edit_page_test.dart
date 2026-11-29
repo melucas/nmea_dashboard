@@ -34,6 +34,25 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('page edits retain customized stacked readings', (tester) async {
+      final cells = [
+        DataCellSpec('network', 'speedOverGround', 'current', 'knots'),
+        DataCellSpec('network', 'heading', 'current', 'degreesTrue'),
+      ];
+      DataPageSpec? saved;
+      await pumpForm(
+        tester,
+        DataPageSpec('Dual', [], layout: 'multiWind', multiCells: cells),
+        onCreate: (value) => saved = value,
+      );
+      expect(find.text('First reading'), findsOneWidget);
+      expect(find.text('Boat speed units:'), findsNothing);
+      await tester.tap(find.text('SAVE'));
+      await tester.pump();
+      expect(saved!.multiCells!.first.key, cells.first.key);
+      expect(saved!.multiCells!.last.element, 'heading');
+    });
+
     testWidgets('wind damping changes only on Save and keeps the page identity', (tester) async {
       final original = DataPageSpec('Wind', [], layout: 'wind', windDampingSeconds: 5);
       DataPageSpec? saved;

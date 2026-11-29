@@ -13,6 +13,8 @@ class StackedSpeedDepthInstrument extends StatelessWidget {
   final double? speed;
   final double? depth;
   final bool depthOnTop;
+  final VoidCallback? onSpeedLongPress;
+  final VoidCallback? onDepthLongPress;
   final bool depthWithOffset;
   final Formatter speedFormatter;
   final Formatter depthFormatter;
@@ -23,6 +25,8 @@ class StackedSpeedDepthInstrument extends StatelessWidget {
 
   StackedSpeedDepthInstrument({
     this.speed,
+    this.onSpeedLongPress,
+    this.onDepthLongPress,
     this.depth,
     this.depthOnTop = false,
     this.depthWithOffset = false,
@@ -66,9 +70,23 @@ class StackedSpeedDepthInstrument extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(flex: 7, child: depthOnTop ? depthReading : speedReading),
+        Expanded(
+          flex: 7,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: depthOnTop ? onDepthLongPress : onSpeedLongPress,
+            child: depthOnTop ? depthReading : speedReading,
+          ),
+        ),
         const SizedBox(height: 8),
-        Expanded(flex: 3, child: depthOnTop ? speedReading : depthReading),
+        Expanded(
+          flex: 3,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: depthOnTop ? onSpeedLongPress : onDepthLongPress,
+            child: depthOnTop ? speedReading : depthReading,
+          ),
+        ),
       ],
     );
   }

@@ -64,6 +64,22 @@ void main() {
     expect(legacy.toJson().containsKey('windCenter'), isFalse);
   });
 
+  test('partial stacked definitions fill the missing slot using safe legacy defaults', () {
+    final page = DataPageSpec(
+      'Dual',
+      [],
+      layout: 'multiWind',
+      multiCells: const [],
+      multiWind: const MultiWindSpec(speedFormat: 'unknown', depthFormat: 'unknown'),
+    );
+    expect(page.multiCells!.map((cell) => cell.format), ['knots', 'meters']);
+    expect(page.multiCells!.map((cell) => cell.element), [
+      'speedThroughWater',
+      'depthUncalibrated',
+    ]);
+    expect(DataPageSpec('Legacy', []).toJson().containsKey('multiCells'), isFalse);
+  });
+
   test('should round trip optional MultiWind settings without changing grid cells', () {
     final spec = DataPageSpec(
       'Dual',

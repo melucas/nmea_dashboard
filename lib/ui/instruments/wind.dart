@@ -132,35 +132,28 @@ class WindInstrument extends StatelessWidget {
                                 showTrueSpeed ? 'TRUE WIND' : 'APPARENT WIND',
                                 style: const TextStyle(fontSize: 13),
                               ),
+                              Text(showTrueSpeed ? tws : aws, style: const TextStyle(fontSize: 72)),
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    showTrueSpeed ? tws : aws,
-                                    style: const TextStyle(fontSize: 72),
-                                  ),
+                                  Text(units, style: const TextStyle(fontSize: 16)),
                                   if (showTrueSpeed && trueSpeedCalculated) ...[
                                     const SizedBox(width: 4),
                                     const CalculatedValueIndicator(
                                       size: 16,
                                       description: 'Calculated true wind speed',
                                     ),
-                                  ],
-                                ],
-                              ),
-                              Text(units, style: const TextStyle(fontSize: 16)),
-                              if (trueAngleCalculated && !(showTrueSpeed && trueSpeedCalculated))
-                                const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text('T', style: TextStyle(fontSize: 10)),
-                                    SizedBox(width: 3),
-                                    CalculatedValueIndicator(
+                                  ] else if (trueAngleCalculated) ...[
+                                    const SizedBox(width: 4),
+                                    const Text('T', style: TextStyle(fontSize: 10)),
+                                    const SizedBox(width: 3),
+                                    const CalculatedValueIndicator(
                                       size: 12,
                                       description: 'Calculated true wind angle',
                                     ),
                                   ],
-                                ),
+                                ],
+                              ),
                             ],
                           ),
                         ),

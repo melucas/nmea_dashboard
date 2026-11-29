@@ -166,6 +166,15 @@ class PageSettings with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Saves the first edit of a previously fixed stacked reading.
+  void updateMultiCell(SpecKey pageKey, int index, DataCellSpec cellSpec) {
+    final page = _dataPageSpecs[pageKey];
+    if (page != null) {
+      page.updateMultiCell(index, cellSpec);
+      _save();
+    }
+  }
+
   /// Updates the supplied cell specification using its key.
   void updateCell(DataCellSpec cellSpec) {
     for (final page in _dataPageSpecs.values) {

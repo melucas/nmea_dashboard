@@ -8,6 +8,10 @@ import 'package:nmea_dashboard/state/data_set.dart';
 import 'package:nmea_dashboard/state/formatting.dart';
 import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:nmea_dashboard/state/settings/ui.dart';
+import 'package:nmea_dashboard/state/settings/page.dart';
+import 'package:nmea_dashboard/state/settings/network.dart';
+import 'package:nmea_dashboard/ui/cells/creation.dart';
+import 'package:nmea_dashboard/ui/forms/edit_cell.dart';
 import 'package:nmea_dashboard/state/values.dart';
 import 'package:nmea_dashboard/ui/instruments/speed_depth.dart';
 import 'package:nmea_dashboard/ui/pages/wind.dart';
@@ -22,7 +26,23 @@ class MultiWindPageContents extends StatelessWidget {
   Widget build(BuildContext context) {
     final dataSet = context.watch<DataSet>();
     final uiSettings = context.watch<UiSettings>();
-    final options = context.watch<DataPageSpec>().multiWind ?? const MultiWindSpec();
+    final page = context.watch<DataPageSpec>();
+    final options = page.multiWind ?? const MultiWindSpec();
+    final standard = context.select<NetworkSettings, NetworkStandard>((s) => s.protocol.standard);
+
+    void editReading(int index) {
+      final spec = page.defaultMultiCells[index];
+      final settings = context.read<PageSettings>();
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => EditCellPage(
+            spec: spec,
+            onSave: (updated) => settings.updateMultiCell(page.key, index, updated),
+          ),
+        ),
+      );
+    }
+
     final speed = dataSet.find(Source.network, Property.speedThroughWater.name);
     final depth = dataSet.find(
       Source.network,
@@ -47,40 +67,55 @@ class MultiWindPageContents extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: ListenableBuilder(
-                  listenable: Listenable.merge([
-                    speed,
-                    depth,
-                    if (speed is WithAlarms) speed.alarmState,
-                    if (depth is WithAlarms) depth.alarmState,
-                  ]),
-                  builder: (context, _) {
-                    double? value(DataElement? element) {
-                      final value = element?.value;
-                      return value is SingleValue<double> ? value.data : null;
-                    }
+                child: page.multiCells != null
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final index in options.depthOnTop ? [1, 0] : [0, 1])
+                            Expanded(
+                              flex: index == (options.depthOnTop ? 1 : 0) ? 7 : 3,
+                              child: Column(
+                                children: [createCell(dataSet, page.multiCells![index], standard)],
+                              ),
+                            ),
+                        ],
+                      )
+                    : ListenableBuilder(
+                        listenable: Listenable.merge([
+                          speed,
+                          depth,
+                          if (speed is WithAlarms) speed.alarmState,
+                          if (depth is WithAlarms) depth.alarmState,
+                        ]),
+                        builder: (context, _) {
+                          double? value(DataElement? element) {
+                            final value = element?.value;
+                            return value is SingleValue<double> ? value.data : null;
+                          }
 
-                    ThemeData? alarmTheme(DataElement? element) {
-                      final level = element is WithAlarms ? element.alarmState.level : null;
-                      return level == null ? null : createThemeData(uiSettings, alarm: level);
-                    }
+                          ThemeData? alarmTheme(DataElement? element) {
+                            final level = element is WithAlarms ? element.alarmState.level : null;
+                            return level == null ? null : createThemeData(uiSettings, alarm: level);
+                          }
 
-                    final speedTheme = alarmTheme(speed);
-                    final depthTheme = alarmTheme(depth);
-                    return StackedSpeedDepthInstrument(
-                      speed: value(speed),
-                      depth: value(depth),
-                      depthOnTop: options.depthOnTop,
-                      depthWithOffset: options.depthWithOffset,
-                      speedFormatter: speedFormatter,
-                      depthFormatter: depthFormatter,
-                      speedBackground: speedTheme?.colorScheme.surface,
-                      speedForeground: speedTheme?.colorScheme.primary,
-                      depthBackground: depthTheme?.colorScheme.surface,
-                      depthForeground: depthTheme?.colorScheme.primary,
-                    );
-                  },
-                ),
+                          final speedTheme = alarmTheme(speed);
+                          final depthTheme = alarmTheme(depth);
+                          return StackedSpeedDepthInstrument(
+                            onSpeedLongPress: () => editReading(0),
+                            onDepthLongPress: () => editReading(1),
+                            speed: value(speed),
+                            depth: value(depth),
+                            depthOnTop: options.depthOnTop,
+                            depthWithOffset: options.depthWithOffset,
+                            speedFormatter: speedFormatter,
+                            depthFormatter: depthFormatter,
+                            speedBackground: speedTheme?.colorScheme.surface,
+                            speedForeground: speedTheme?.colorScheme.primary,
+                            depthBackground: depthTheme?.colorScheme.surface,
+                            depthForeground: depthTheme?.colorScheme.primary,
+                          );
+                        },
+                      ),
               ),
               const SizedBox(width: 8, height: 8),
               const Expanded(child: WindPageContents()),

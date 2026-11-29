@@ -20,6 +20,7 @@ import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:nmea_dashboard/state/settings/ui.dart';
 import 'package:nmea_dashboard/state/settings/format.dart';
 import 'package:nmea_dashboard/ui/pages/data_table.dart';
+import 'package:nmea_dashboard/ui/forms/edit_cell.dart';
 import 'package:nmea_dashboard/ui/cells/text_cell.dart';
 import 'package:nmea_dashboard/ui/instruments/speed_depth.dart';
 import 'package:nmea_dashboard/ui/instruments/wind.dart';
@@ -119,6 +120,55 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
     }
+
+    testWidgets('stacked readings edit through the existing selector and save independently', (
+      tester,
+    ) async {
+      await setUpWith(tester, {});
+      pageSpec = DataPageSpec('Dual', [], layout: 'multiWind');
+      pageSettings.setPage(pageSpec);
+      await pumpPage(tester);
+      await tester.longPress(find.byKey(const ValueKey('speedReadout')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Edit cell'), findsOneWidget);
+      expect(pageSpec.multiCells, isNull);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(pageSpec.multiCells, isNull);
+      await tester.longPress(find.byKey(const ValueKey('depthReadout')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditCellPage>(find.byType(EditCellPage)).spec.element,
+        'depthUncalibrated',
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(pageSpec.multiCells, isNull);
+      await tester.longPress(find.byKey(const ValueKey('speedReadout')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Speed through water'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Speed over ground').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SAVE'));
+      await tester.pumpAndSettle();
+      expect(pageSpec.multiCells!.first.element, 'speedOverGround');
+      expect(pageSpec.multiCells!.last.element, 'depthUncalibrated');
+      expect(find.text('SOG'), findsOneWidget);
+      await tester.longPress(find.text('SOG'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(EditCellPage), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() async {
+        dataSet.dispose();
+      });
+    });
 
     testWidgets('long pressing any wind layout opens the existing page editor', (tester) async {
       await setUpWith(tester, {});

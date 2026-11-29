@@ -34,6 +34,43 @@ void main() {
     );
   });
 
+  test('stacked cell edits persist independently and retain grid and side cells', () async {
+    final prefs = await _prefs();
+    final settings = PageSettings(prefs, _pageJson1);
+    final page = DataPageSpec(
+      'Dual',
+      [DataCellSpec('network', 'heading', 'current', 'degreesTrue')],
+      layout: 'multiWind',
+      multiWind: const MultiWindSpec(depthFormat: 'feet', depthWithOffset: true),
+      windDampingSeconds: 2,
+    );
+    settings.setPage(page);
+    expect(page.multiCells, isNull);
+    final sog = DataCellSpec(
+      'network',
+      'speedOverGround',
+      'average',
+      'knots',
+      statsInterval: 'fifteenSec',
+    );
+    settings.updateMultiCell(page.key, 0, sog);
+    expect(page.multiCells!.last.element, 'depthWithOffset');
+    expect(page.multiCells!.last.format, 'feet');
+    final depth = page.multiCells!.last;
+    settings.updateCell(
+      DataCellSpec('network', 'waterTemperature', 'current', 'celsius', key: depth.key),
+    );
+    final restored = PageSettings(prefs, _pageJson1).dataPageSpecs.last;
+    expect(restored.multiCells!.first.element, 'speedOverGround');
+    expect(restored.multiCells!.first.statsInterval, 'fifteenSec');
+    expect(restored.multiCells!.last.element, 'waterTemperature');
+    expect(restored.cells.single.element, 'heading');
+    expect(restored.windDampingSeconds, 2);
+    final copy = PageSettings.pageFromClipboard(PageSettings.pageToClipboard(restored))!;
+    expect(copy.multiCells!.last.element, 'waterTemperature');
+    expect(copy.multiCells!.first.key, isNot(restored.multiCells!.first.key));
+  });
+
   test('wind damping persists per page and survives clipboard copies', () async {
     final prefs = await _prefs();
     final settings = PageSettings(prefs, _pageJson1);

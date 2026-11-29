@@ -87,6 +87,11 @@ void main() {
       );
       expect(find.byIcon(Icons.calculate_outlined), findsOneWidget);
       expect(find.text('9.7'), findsOneWidget);
+      final icon = tester.getRect(find.byIcon(Icons.calculate_outlined));
+      final units = tester.getRect(find.text(formatter.units!));
+      expect(icon.center.dy, closeTo(units.center.dy, 1));
+      expect(icon.left, greaterThanOrEqualTo(units.right));
+      expect(icon.bottom, lessThan(tester.getRect(find.text('9.7')).top));
       element.updateValue(BoundValue(source, Property.trueWindSpeed, SingleValue(7.0)));
       await tester.pump();
       expect(find.byIcon(Icons.calculate_outlined), findsNothing);

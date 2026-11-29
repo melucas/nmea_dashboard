@@ -174,12 +174,21 @@ void main() {
       );
       expect(find.text('TRUE WIND'), findsOneWidget);
       expect(find.byTooltip('Calculated true wind speed'), findsOneWidget);
+      final icon = tester.getRect(find.byIcon(Icons.calculate_outlined));
+      final units = tester.getRect(find.text('kt'));
+      expect(icon.center.dy, closeTo(units.center.dy, 1));
+      expect(icon.left, greaterThanOrEqualTo(units.right));
+      expect(icon.top, greaterThan(tester.getRect(find.text('9.7')).bottom));
       expect(find.textContaining('CALC'), findsNothing);
       await pumpInstrument(
         tester,
         WindInstrument(apparentSpeed: 10, trueSpeed: 5, trueAngleCalculated: true),
       );
       expect(find.byTooltip('Calculated true wind angle'), findsOneWidget);
+      expect(
+        tester.getCenter(find.byIcon(Icons.calculate_outlined)).dy,
+        closeTo(tester.getCenter(find.text('kt')).dy, 1),
+      );
       expect(find.byTooltip('Calculated true wind speed'), findsNothing);
       expect(tester.takeException(), isNull);
     });

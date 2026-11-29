@@ -117,9 +117,9 @@ True wind direction relative to north can also be calculated from available
 bow-relative TWA and true heading. Without heading, TWS/TWA still work but
 calculated geographic direction remains unavailable.
 
-Calculated current-value boxes show a small calculator icon beside the value.
-The same icon marks a calculated TWS centre; otherwise T with a calculator
-below the wind reading identifies a calculated true-angle pointer. Hold the
+Calculated current-value boxes show a small calculator icon beside the units.
+The same icon beside the wind dial units marks a calculated TWS centre;
+otherwise T with a calculator beside the units identifies a calculated true-angle pointer. Hold the
 icon to see its explanation. No calculations are written into the recording
 or transmitted onto the network. Fields automatically return to received data
 when valid measurements arrive, and calculations disappear if inputs expire.
@@ -160,3 +160,14 @@ Longer exponential response times reduce movement but follow changes more slowly
 these are not averaging windows. Missing/stale readings disappear immediately,
 and the first valid reading appears immediately. Incoming data, calculations,
 alarms, navigation markers and numeric boxes' averaging remain unchanged.
+
+# Editing the stacked readings
+
+Long press speed or depth on the split speed/depth and wind page to open the
+standard cell editor. Each reading can display another data field, with its
+own units, averaging and alarms. The top reading remains larger. The page
+editor's Top value setting swaps the two saved readings. Before any reading
+is edited, existing speed/depth units and depth reference settings still apply.
+Edited readings are saved separately from grid and side-readout cells, and
+are retained when switching layouts or copying a page. Back without Save
+keeps the existing readings.

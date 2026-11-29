@@ -19,9 +19,10 @@ import 'package:provider/provider.dart';
 /// a StatefulFormPage to share a form key betwween the _AlarmsButton and the Form.
 class EditCellPage extends StatelessWidget {
   final DataCellSpec spec;
+  final ValueChanged<DataCellSpec>? onSave;
   final _formKey = GlobalKey<_EditCellFormState>();
 
-  EditCellPage({required this.spec, super.key});
+  EditCellPage({required this.spec, this.onSave, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +38,7 @@ class EditCellPage extends StatelessWidget {
         ),
         const HelpButton('edit_cell.md'),
       ],
-      child: _EditCellForm(key: _formKey, spec: spec),
+      child: _EditCellForm(key: _formKey, spec: spec, onSave: onSave),
     );
   }
 }
@@ -65,7 +66,8 @@ class _AlarmsButton extends StatelessWidget {
 /// The stateful form itself
 class _EditCellForm extends StatefulWidget {
   final DataCellSpec spec;
-  const _EditCellForm({required this.spec, super.key});
+  final ValueChanged<DataCellSpec>? onSave;
+  const _EditCellForm({required this.spec, this.onSave, super.key});
 
   @override
   State<_EditCellForm> createState() => _EditCellFormState();
@@ -263,7 +265,7 @@ class _EditCellFormState extends StatefulFormState<_EditCellForm> {
               // By this stage all the fields will have saved back to our state and we can be
               // confident all the fields are populated. Just create a new spec from these
               // (reusing the previous key) and ask the settings to use it.
-              _pageSettings.updateCell(_currentSpec());
+              (widget.onSave ?? _pageSettings.updateCell)(_currentSpec());
               final dimension = _dataSet.sources[_source]?[_element]?.property.dimension;
               _formatPrefs.recordUsage(dimension?.name, _format);
 
