@@ -91,3 +91,31 @@ class InstrumentReadout extends StatelessWidget {
     );
   }
 }
+
+/// Consistent indicator for locally calculated replacement readings.
+class CalculatedValueIndicator extends StatelessWidget {
+  final double size;
+  final String description;
+
+  const CalculatedValueIndicator({
+    this.size = 14,
+    this.description = 'Calculated value',
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color =
+        DefaultTextStyle.of(context).style.color ?? Theme.of(context).colorScheme.onSurface;
+    return Tooltip(
+      message: description,
+      excludeFromSemantics: true,
+      child: Icon(
+        Icons.calculate_outlined,
+        size: size,
+        color: color.withValues(alpha: 0.8),
+        semanticLabel: description,
+      ),
+    );
+  }
+}

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:nmea_dashboard/state/data_element.dart';
 import 'package:nmea_dashboard/state/formatting.dart';
 import 'package:nmea_dashboard/ui/cells/abstract.dart';
+import 'package:nmea_dashboard/ui/instruments/numeric.dart';
 import 'package:provider/provider.dart';
 
 class CurrentValueCell extends HeadingContentsCell {
@@ -43,11 +44,14 @@ class _Value extends StatelessWidget {
         heightFactor: formatter.heightFraction,
         child: FittedBox(
           fit: BoxFit.contain,
-          child: Column(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(formatter.format(value), textAlign: TextAlign.center),
-              if (element.isCalculated) const Text('CALC', style: TextStyle(fontSize: 10)),
+              if (element.isCalculated) ...[
+                const SizedBox(width: 5),
+                const CalculatedValueIndicator(size: 12),
+              ],
             ],
           ),
         ),

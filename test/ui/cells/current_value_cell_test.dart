@@ -57,7 +57,7 @@ void main() {
   }
 
   group('CurrentValueCell', () {
-    testWidgets('marks calculated true wind and removes CALC when a received value arrives', (
+    testWidgets('marks calculated true wind with an icon and removes it for received data', (
       tester,
     ) async {
       final inputs = <String, DataElement>{
@@ -69,7 +69,7 @@ void main() {
           p.name: ConsistentDataElement<SingleValue<double>>(source, p, null),
       };
       final element = TrueWindNumericDataElement(source, Property.trueWindSpeed, null);
-      element.bindWindInputs(inputs);
+      element.bindFallbackInputs(inputs);
       for (final (p, v) in [
         (Property.apparentWindSpeed, 10.0),
         (Property.apparentWindAngle, 0.0),
@@ -85,11 +85,11 @@ void main() {
           spec: DataCellSpec(source.name, Property.trueWindSpeed.name, 'current', 'knots'),
         ),
       );
-      expect(find.text('CALC'), findsOneWidget);
+      expect(find.byIcon(Icons.calculate_outlined), findsOneWidget);
       expect(find.text('9.7'), findsOneWidget);
       element.updateValue(BoundValue(source, Property.trueWindSpeed, SingleValue(7.0)));
       await tester.pump();
-      expect(find.text('CALC'), findsNothing);
+      expect(find.byIcon(Icons.calculate_outlined), findsNothing);
       expect(find.text('13.6'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       element.dispose();

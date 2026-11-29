@@ -79,6 +79,9 @@ abstract class DataElement<V extends Value, U extends Value> with ChangeNotifier
   /// Whether the current value is an application calculation rather than a received reading.
   bool get isCalculated => false;
 
+  /// A locally calculated fallback can supply this field even without a protocol parser.
+  bool get hasCalculatedFallback => false;
+
   /// The current tier of the element.
   int? get tier => _tier;
 

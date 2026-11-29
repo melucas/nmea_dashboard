@@ -38,7 +38,9 @@ Cell createCell(DataSet dataset, DataCellSpec spec, NetworkStandard standard) {
     return NotFoundCell(spec: spec);
   }
 
-  if (source == Source.network && !element.property.supportedBy(standard)) {
+  if (source == Source.network &&
+      !element.property.supportedBy(standard) &&
+      !element.hasCalculatedFallback) {
     return UnsupportedCell(element: element, standard: standard, spec: spec);
   }
 

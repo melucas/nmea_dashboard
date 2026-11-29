@@ -117,11 +117,33 @@ True wind direction relative to north can also be calculated from available
 bow-relative TWA and true heading. Without heading, TWS/TWA still work but
 calculated geographic direction remains unavailable.
 
-Calculated current-value boxes show CALC. A calculated TWS centre is labelled
-TRUE WIND (CALC); otherwise T: CALC below the wind reading identifies a
-calculated true-angle pointer. No calculations are written into the recording
+Calculated current-value boxes show a small calculator icon beside the value.
+The same icon marks a calculated TWS centre; otherwise T with a calculator
+below the wind reading identifies a calculated true-angle pointer. Hold the
+icon to see its explanation. No calculations are written into the recording
 or transmitted onto the network. Fields automatically return to received data
 when valid measurements arrive, and calculations disappear if inputs expire.
 At effectively zero calculated wind speed, speed is zero and angle/direction
 are unavailable rather than invented. Existing formatters, units and alarms
 continue to apply to the selected values.
+
+# Time to waypoint
+
+Long press a numeric box and select the Network / Navigation field
+Time to waypoint. Choose hours:minutes for a time-to-go display.
+
+A fresh received time takes priority. When it is missing or stale, the app
+estimates seconds as distance divided by velocity made good toward the active
+waypoint. VMG uses SOG and the difference between true COG and true waypoint
+bearing; it does not require vessel heading.
+
+The estimate requires fresh active-waypoint state, range, bearing, COG and SOG.
+Stopped, abeam, moving away, invalid or stale inputs show the selected
+formatter's unavailable placeholder. Explicit navigation cancellation also
+clears cached received time so it cannot reappear for the next waypoint.
+Calculated time carries the calculator icon.
+
+This assumes the current course and speed continue. It is not a prediction of
+planned sailing tacks, future speed or the complete remaining route, and is
+not an estimated clock time of arrival. Existing page fields are not replaced
+automatically; choose this field in whichever box you prefer.

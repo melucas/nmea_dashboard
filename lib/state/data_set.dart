@@ -133,6 +133,8 @@ class DataSet with ChangeNotifier {
           element = TrueWindNumericDataElement(source, property, staleness);
         } else if (source == Source.network && property == Property.trueWindDirection) {
           element = TrueWindDirectionDataElement(source, variation, staleness);
+        } else if (source == Source.network && property == Property.waypointTime) {
+          element = WaypointTimeDataElement(source, staleness);
         } else if (property == Property.variation) {
           element = variation;
         } else if (property.dimension == Dimension.bearing) {
@@ -151,8 +153,8 @@ class DataSet with ChangeNotifier {
       }
     }
     for (final element in elementMap.values) {
-      if (element is TrueWindFallback) {
-        element.bindWindInputs(elementMap);
+      if (element is CalculatedFallback) {
+        element.bindFallbackInputs(elementMap);
       }
     }
     return elementMap;
@@ -359,8 +361,8 @@ class DataSet with ChangeNotifier {
     _disposed = true;
     _networkSubscription?.cancel();
     for (final element in sources[Source.network]!.values) {
-      if (element is TrueWindFallback) {
-        element.detachWindInputs();
+      if (element is CalculatedFallback) {
+        element.detachFallbackInputs();
       }
     }
     super.dispose();

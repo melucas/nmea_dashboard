@@ -241,7 +241,7 @@ void main() {
         }
       });
       await tester.pump();
-      expect(find.text('TRUE WIND (CALC)'), findsOneWidget);
+      expect(find.byTooltip('Calculated true wind speed'), findsOneWidget);
       expect(find.text('21.7'), findsOneWidget);
       final trueSpeed = dataSet.find(Source.network, Property.trueWindSpeed.name)!;
       await tester.runAsync(() async {
@@ -250,10 +250,10 @@ void main() {
       await tester.pump();
       expect(find.text('TRUE WIND'), findsOneWidget);
       expect(find.text('13.6'), findsOneWidget);
-      expect(find.text('T: CALC'), findsOneWidget);
+      expect(find.byTooltip('Calculated true wind angle'), findsOneWidget);
       trueSpeed.invalidateValue();
       await tester.pump();
-      expect(find.text('TRUE WIND (CALC)'), findsOneWidget);
+      expect(find.byTooltip('Calculated true wind speed'), findsOneWidget);
       dataSet.find(Source.network, Property.speedThroughWater.name)!.invalidateValue();
       await tester.pump();
       expect(find.text('--'), findsOneWidget);
@@ -264,6 +264,61 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       dataSet.dispose();
     });
+
+    testWidgets(
+      '0183 time-to-waypoint cell calculates, marks its source, and clears on cancellation',
+      (tester) async {
+        await setUpWith(tester, {'network_port': 0});
+        pageSpec = DataPageSpec('Time', [
+          DataCellSpec('network', 'waypointTime', 'current', 'hoursMinutes'),
+        ]);
+        await pumpPage(tester);
+        expect(find.byType(UnsupportedCell), findsNothing);
+        await tester.runAsync(() async {
+          for (final (p, v) in [
+            (Property.waypointRange, 1200.0),
+            (Property.speedOverGround, 4.0),
+            (Property.courseOverGround, 10.0),
+            (Property.waypointBearing, 10.0),
+          ]) {
+            dataSet.find(Source.network, p.name)!.updateValue(boundSingleValue(v, p));
+          }
+          dataSet
+              .find(Source.network, Property.activeWaypoint.name)!
+              .updateValue(boundSingleValue(1, Property.activeWaypoint));
+        });
+        await tester.pump();
+        expect(find.text('0:05'), findsOneWidget);
+        expect(find.byIcon(Icons.calculate_outlined), findsOneWidget);
+        await tester.runAsync(() async {
+          dataSet
+              .find(Source.network, Property.waypointTime.name)!
+              .updateValue(boundSingleValue(120.0, Property.waypointTime));
+        });
+        await tester.pump();
+        expect(find.text('0:02'), findsOneWidget);
+        expect(find.byIcon(Icons.calculate_outlined), findsNothing);
+        await tester.runAsync(() async {
+          dataSet
+              .find(Source.network, Property.activeWaypoint.name)!
+              .updateValue(boundSingleValue(0, Property.activeWaypoint));
+        });
+        await tester.pump();
+        expect(find.text('-:--'), findsOneWidget);
+        for (final p in [
+          Property.activeWaypoint,
+          Property.waypointRange,
+          Property.waypointBearing,
+          Property.speedOverGround,
+          Property.courseOverGround,
+          Property.waypointTime,
+        ]) {
+          dataSet.find(Source.network, p.name)!.invalidateValue();
+        }
+        await tester.pumpWidget(const SizedBox());
+        dataSet.dispose();
+      },
+    );
 
     testWidgets('side layouts fit landscape and portrait without overflow', (tester) async {
       await setUpWith(tester, {});

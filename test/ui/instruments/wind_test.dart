@@ -82,6 +82,30 @@ void main() {
       );
     });
 
+    testWidgets('uses calculator icons instead of CALC text for true-wind speed and angle', (
+      tester,
+    ) async {
+      await pumpInstrument(
+        tester,
+        WindInstrument(
+          apparentSpeed: 10,
+          trueSpeed: 5,
+          showTrueSpeed: true,
+          trueSpeedCalculated: true,
+        ),
+      );
+      expect(find.text('TRUE WIND'), findsOneWidget);
+      expect(find.byTooltip('Calculated true wind speed'), findsOneWidget);
+      expect(find.textContaining('CALC'), findsNothing);
+      await pumpInstrument(
+        tester,
+        WindInstrument(apparentSpeed: 10, trueSpeed: 5, trueAngleCalculated: true),
+      );
+      expect(find.byTooltip('Calculated true wind angle'), findsOneWidget);
+      expect(find.byTooltip('Calculated true wind speed'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('distinguishes zero wind from missing wind', (tester) async {
       await pumpInstrument(tester, WindInstrument(apparentSpeed: 0, apparentAngle: 0));
       expect(find.text('0.0'), findsOneWidget);

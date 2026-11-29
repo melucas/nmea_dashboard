@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:nmea_dashboard/state/common.dart';
 import 'package:nmea_dashboard/state/formatting.dart';
 import 'package:nmea_dashboard/state/values.dart';
+import 'package:nmea_dashboard/ui/instruments/numeric.dart';
 
 /// Position on a bow-at-top dial. Positive angles are to starboard.
 Offset windDialPosition(Offset center, double radius, double degrees) {
@@ -126,15 +127,38 @@ class WindInstrument extends StatelessWidget {
                           child: Column(
                             children: [
                               Text(
-                                showTrueSpeed
-                                    ? (trueSpeedCalculated ? 'TRUE WIND (CALC)' : 'TRUE WIND')
-                                    : 'APPARENT WIND',
+                                showTrueSpeed ? 'TRUE WIND' : 'APPARENT WIND',
                                 style: const TextStyle(fontSize: 13),
                               ),
-                              Text(showTrueSpeed ? tws : aws, style: const TextStyle(fontSize: 72)),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    showTrueSpeed ? tws : aws,
+                                    style: const TextStyle(fontSize: 72),
+                                  ),
+                                  if (showTrueSpeed && trueSpeedCalculated) ...[
+                                    const SizedBox(width: 4),
+                                    const CalculatedValueIndicator(
+                                      size: 16,
+                                      description: 'Calculated true wind speed',
+                                    ),
+                                  ],
+                                ],
+                              ),
                               Text(units, style: const TextStyle(fontSize: 16)),
                               if (trueAngleCalculated && !(showTrueSpeed && trueSpeedCalculated))
-                                const Text('T: CALC', style: TextStyle(fontSize: 10)),
+                                const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text('T', style: TextStyle(fontSize: 10)),
+                                    SizedBox(width: 3),
+                                    CalculatedValueIndicator(
+                                      size: 12,
+                                      description: 'Calculated true wind angle',
+                                    ),
+                                  ],
+                                ),
                             ],
                           ),
                         ),

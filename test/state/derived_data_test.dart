@@ -60,12 +60,12 @@ void main() {
         Property.trueWindDirection.name: direction,
       };
       for (final element in [speed, angle, direction]) {
-        (element as TrueWindFallback).bindWindInputs(network);
+        (element as CalculatedFallback).bindFallbackInputs(network);
       }
     });
     tearDown(() {
       for (final element in [speed, angle, direction]) {
-        (element as TrueWindFallback).detachWindInputs();
+        (element as CalculatedFallback).detachFallbackInputs();
       }
       for (final element in network.values) {
         element.invalidateValue();
@@ -187,6 +187,129 @@ void main() {
       expect(speed.value!.data, 0);
       expect(angle.value, isNull);
       expect(direction.value, isNull);
+    });
+  });
+
+  group('time to waypoint fallback', () {
+    late Map<String, DataElement> network;
+    late WaypointTimeDataElement time;
+    void put(Property property, double value) {
+      network[property.name]!.updateValue(
+        BoundValue<SingleValue<double>>(Source.network, property, SingleValue(value)),
+      );
+    }
+
+    void active(int value) {
+      network[Property.activeWaypoint.name]!.updateValue(
+        BoundValue<SingleValue<int>>(Source.network, Property.activeWaypoint, SingleValue(value)),
+      );
+    }
+
+    void navigation() {
+      active(1);
+      put(Property.waypointRange, 1200);
+      put(Property.speedOverGround, 4);
+      put(Property.courseOverGround, 10);
+      put(Property.waypointBearing, 10);
+    }
+
+    setUp(() {
+      final stale = Staleness(const Duration(seconds: 10));
+      final variation = VariationDataElement(Source.network, stale);
+      time = WaypointTimeDataElement(Source.network, Staleness(const Duration(seconds: 1)));
+      network = {
+        Property.activeWaypoint.name: ConsistentDataElement<SingleValue<int>>(
+          Source.network,
+          Property.activeWaypoint,
+          stale,
+        ),
+        for (final p in [Property.waypointRange, Property.speedOverGround])
+          p.name: ConsistentDataElement<SingleValue<double>>(Source.network, p, stale),
+        for (final p in [Property.courseOverGround, Property.waypointBearing])
+          p.name: BearingDataElement(Source.network, variation, p, stale),
+        Property.waypointTime.name: time,
+      };
+      time.bindFallbackInputs(network);
+    });
+    tearDown(() {
+      time.detachFallbackInputs();
+      for (final element in network.values) {
+        element.invalidateValue();
+      }
+    });
+
+    test('range divided by positive closing speed returns seconds with no heading requirement', () {
+      navigation();
+      expect(time.value!.data, closeTo(300, 1e-9));
+      expect(time.isCalculated, isTrue);
+      expect(time.hasCalculatedFallback, isTrue);
+      expect(calculateWaypointVmg(4, 355, 5), closeTo(4 * cos(10 * pi / 180), 1e-9));
+      expect(calculateWaypointTime(0, 4), 0);
+    });
+
+    test('uses received time first and restores fallback after invalidation or expiry', () {
+      fakeAsync((clock) {
+        navigation();
+        put(Property.waypointTime, 120);
+        expect(time.value!.data, 120);
+        expect(time.isCalculated, isFalse);
+        clock.elapse(const Duration(seconds: 2));
+        expect(time.value!.data, 300);
+        expect(time.isCalculated, isTrue);
+        clock.elapse(const Duration(seconds: 9));
+        expect(time.value, isNull);
+      });
+    });
+
+    test('requires active waypoint and all fresh finite inputs', () {
+      navigation();
+      active(0);
+      expect(time.value, isNull);
+      active(1);
+      expect(time.value!.data, 300);
+      for (final p in [
+        Property.waypointRange,
+        Property.courseOverGround,
+        Property.waypointBearing,
+        Property.speedOverGround,
+        Property.activeWaypoint,
+      ]) {
+        network[p.name]!.invalidateValue();
+        expect(time.value, isNull);
+        navigation();
+      }
+      put(Property.waypointRange, -1);
+      expect(time.value, isNull);
+      expect(calculateWaypointTime(double.nan, 4), isNull);
+      expect(calculateWaypointTime(100, double.infinity), isNull);
+      expect(calculateWaypointVmg(double.nan, 10, 10), isNull);
+    });
+
+    test('stationary, abeam, or sailing away has no finite time estimate', () {
+      navigation();
+      put(Property.speedOverGround, 0);
+      expect(time.value, isNull);
+      put(Property.speedOverGround, 4);
+      put(Property.courseOverGround, 100);
+      expect(time.value, isNull);
+      put(Property.courseOverGround, 190);
+      expect(time.value, isNull);
+      put(Property.courseOverGround, 10);
+      expect(time.value!.data, 300);
+    });
+
+    test('cancellation clears received time and it is not reused on navigation restart', () {
+      fakeAsync((clock) {
+        navigation();
+        put(Property.waypointTime, 123);
+        active(0);
+        expect(time.value, isNull);
+        put(Property.waypointTime, 456);
+        active(1);
+        expect(time.value!.data, 300);
+        expect(time.isCalculated, isTrue);
+        clock.elapse(const Duration(seconds: 11));
+      });
     });
   });
 
