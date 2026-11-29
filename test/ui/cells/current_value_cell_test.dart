@@ -57,6 +57,43 @@ void main() {
   }
 
   group('CurrentValueCell', () {
+    testWidgets('bearing boxes show degrees on the number and reference only in the units', (
+      tester,
+    ) async {
+      for (final property in [
+        Property.courseOverGround,
+        Property.heading,
+        Property.waypointBearing,
+      ]) {
+        for (final format in ['true', 'mag']) {
+          final variation = ConsistentDataElement<SingleValue<double>>(
+            Source.network,
+            Property.variation,
+            null,
+          );
+          variation.updateValue(BoundValue(Source.network, Property.variation, SingleValue(-10.0)));
+          final element = BearingDataElement(Source.network, variation, property, null);
+          element.updateValue(BoundValue(Source.network, property, SingleValue(123.4)));
+          await pumpCell(
+            tester,
+            CurrentValueCell(
+              element: element,
+              formatter: formattersFor(Dimension.bearing)[format]!,
+              spec: DataCellSpec('network', property.name, 'current', format),
+            ),
+          );
+          expect(find.text(format == 'true' ? '123°' : '133°'), findsOneWidget);
+          expect(find.text(format == 'true' ? '°T' : '°M'), findsOneWidget);
+          expect(find.text('123T'), findsNothing);
+          expect(find.text('133M'), findsNothing);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+          element.dispose();
+          variation.dispose();
+        }
+      }
+    });
+
     testWidgets('marks calculated true wind with an icon and removes it for received data', (
       tester,
     ) async {

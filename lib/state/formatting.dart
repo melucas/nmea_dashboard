@@ -261,7 +261,7 @@ final Map<Dimension, Map<String, Formatter>> _formatters = {
       conversion: (value) => value.bearing,
       // Not possible to construct an augmented bearing without adding variation.
       unconversion: (number) => null,
-      formatting: (number) => (number == null) ? '---' : _bearingString(number, 'T'),
+      formatting: (number) => (number == null) ? '---' : _bearingString(number),
     ),
     'mag': CustomNumericFormatter<AugmentedBearing>(
       Dimension.bearing,
@@ -271,14 +271,14 @@ final Map<Dimension, Map<String, Formatter>> _formatters = {
           (value.variation == null) ? null : (value.bearing - value.variation!) % 360.0,
       // Not possible to construct an augmented bearing without adding variation.
       unconversion: (number) => null,
-      formatting: (number) => (number == null) ? '---' : _bearingString(number, 'M'),
+      formatting: (number) => (number == null) ? '---' : _bearingString(number),
       valueFormatting: (value) {
         if (value == null) {
           return '---';
         } else if (value.variation == null) {
           return 'no magnetic\nvariation';
         } else {
-          return _bearingString((value.bearing - value.variation!) % 360.0, 'M');
+          return _bearingString((value.bearing - value.variation!) % 360.0);
         }
       },
       isDefault: true,
@@ -522,9 +522,10 @@ final Map<Dimension, Map<String, Formatter>> _formatters = {
   },
 };
 
-String _bearingString(double number, String suffix) {
+String _bearingString(double number) {
   int rounded = number.round() % 360;
-  return rounded.toString().padLeft(3, '0') + suffix;
+  // True/magnetic reference remains in the units label, not beside the number.
+  return '${rounded.toString().padLeft(3, '0')}°';
 }
 
 String _hoursMinutesString(double hours) {

@@ -126,13 +126,20 @@ void main() {
 
     expect(format(null, null, 'true'), '---');
     expect(format(null, null, 'mag'), '---');
-    expect(format(0, 10, 'true'), equals('000T'));
-    expect(format(123.4, -10, 'true'), equals('123T'));
-    expect(format(123.4, -10, 'mag'), equals('133M'));
-    expect(format(359.8, -10, 'mag'), equals('010M'));
-    expect(format(5, 10, 'mag'), equals('355M'));
-    expect(format(10, null, 'true'), equals('010T'));
+    expect(format(0, 10, 'true'), equals('000°'));
+    expect(format(123.4, -10, 'true'), equals('123°'));
+    expect(format(123.4, -10, 'mag'), equals('133°'));
+    expect(format(359.8, -10, 'mag'), equals('010°'));
+    expect(format(5, 10, 'mag'), equals('355°'));
+    expect(format(10, null, 'true'), equals('010°'));
     expect(format(10, null, 'mag'), equals('no magnetic\nvariation'));
+    expect(format(359.8, 0, 'true'), equals('000°'));
+    expect(formattersFor(Dimension.bearing)['true']!.units, '°T');
+    expect(formattersFor(Dimension.bearing)['mag']!.units, '°M');
+    for (final name in ['true', 'mag']) {
+      final formatter = formattersFor(Dimension.bearing)[name]! as NumericFormatter;
+      expect(formatter.formatNumber(123.4), '123°');
+    }
   });
 
   test('bearing numeric conversion should be correct', () {
