@@ -118,6 +118,14 @@ void main() {
     expect(format(-234.321, 'degreesPerSec'), equals('-234.3'));
   });
 
+  test('waypoint text keeps names and handles missing or cleared data', () {
+    final formatter = formattersFor(Dimension.text)['text']!;
+    expect(formatter.format(const SingleValue('Wingfield Enter')), 'Wingfield Enter');
+    expect(formatter.format(null), '--');
+    expect(formatter.format(const SingleValue('')), '--');
+    expect(numericFormattersFor(Dimension.text), isEmpty);
+  });
+
   test('bearings should be formatted appropriately', () {
     String format(double? bearing, double? variation, String name) {
       final val = (bearing == null) ? null : AugmentedBearing(bearing, variation);
@@ -371,6 +379,7 @@ void main() {
       for (final entry in formattersFor(dimension).entries) {
         final formatter = entry.value;
         if (dimension != Dimension.time &&
+            dimension != Dimension.text &&
             formatter.valueType.toString().startsWith('SingleValue')) {
           expect(
             formatter,

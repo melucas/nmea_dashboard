@@ -12,7 +12,14 @@ class RmbParser extends SentenceParser {
   List<BoundValue> parse(List<String> fields) {
     _validateMinFieldCount(fields, 13);
     if (fields[0] == 'V' || (fields.length > 13 && fields[13] == 'N')) {
-      return [boundSingleValue(0, Property.activeWaypoint)];
+      return [
+        BoundValue<SingleValue<String>>(
+          Source.network,
+          Property.waypointName,
+          const SingleValue(''),
+        ),
+        boundSingleValue(0, Property.activeWaypoint),
+      ];
     }
     _validateValidityIndicator(fields, index: 0);
 
@@ -30,6 +37,11 @@ class RmbParser extends SentenceParser {
     }
     return [
       ...ret.nonNulls,
+      BoundValue<SingleValue<String>>(
+        Source.network,
+        Property.waypointName,
+        SingleValue(fields[9].isNotEmpty && fields[10].isNotEmpty ? fields[4].trim() : ''),
+      ),
       boundSingleValue(
         fields[9].isNotEmpty && fields[10].isNotEmpty ? 1 : 0,
         Property.activeWaypoint,

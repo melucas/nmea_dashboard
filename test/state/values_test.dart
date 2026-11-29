@@ -13,6 +13,7 @@ void main() {
     final testValues = [
       SingleValue<double>(123.0),
       SingleValue<int>(456),
+      SingleValue<String>('Wingfield Enter'),
       DoubleValue<double>(-23.4, 45.6),
       SingleValue<DateTime>(DateTime(2026, 4, 24, 1, 2, 3)),
       AugmentedBearing(90.0, 5.0),
@@ -28,6 +29,12 @@ void main() {
     for (final val in testValues) {
       expect(val.serialize(), isNotEmpty);
     }
+  });
+
+  test('waypoint text serializes and deserializes without losing spaces or names', () {
+    const value = SingleValue('Wingfield Enter');
+    expect(Value.deserialize<SingleValue<String>>(value.serialize()), ValueMatches(value));
+    expect(Value.deserialize<SingleValue<String>>('')!.data, '');
   });
 
   test('SingleValue should serialize and deserialize.', () {
@@ -350,7 +357,11 @@ void main() {
       Value.deserialize<AugmentedBearing>('90.0000/5.0000'),
       ValueMatches(AugmentedBearing(90.0, 5.0)),
     );
-    expect(() => Value.deserialize<SingleValue<String>>('x'), throwsA(isA<InvalidTypeException>()));
+    expect(Value.deserialize<SingleValue<String>>('x'), ValueMatches(const SingleValue('x')));
+    expect(
+      () => Value.deserialize<DoubleValue<String>>('x/y'),
+      throwsA(isA<InvalidTypeException>()),
+    );
   });
 
   test('SingleValue serialize for non-double type should call toString', () {

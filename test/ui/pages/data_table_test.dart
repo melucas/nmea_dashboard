@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nmea_dashboard/state/alarms.dart';
 import 'package:nmea_dashboard/state/common.dart';
+import 'package:nmea_dashboard/state/values.dart';
 import 'package:nmea_dashboard/state/data_element_history.dart';
 import 'package:nmea_dashboard/state/data_set.dart';
 import 'package:nmea_dashboard/state/data_element.dart';
@@ -120,6 +121,67 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
     }
+
+    testWidgets('wind caption and XTE bar track active data and clear on cancellation', (
+      tester,
+    ) async {
+      await setUpWith(tester, {});
+      pageSpec = DataPageSpec(
+        'Navigation',
+        [],
+        layout: 'wind',
+        showWaypointName: true,
+        windBar: 'crossTrack',
+      );
+      await pumpPage(tester, ignoreOverflow: false);
+      final name = dataSet.find(Source.network, Property.waypointName.name)!;
+      final active = dataSet.find(Source.network, Property.activeWaypoint.name)!;
+      final range = dataSet.find(Source.network, Property.waypointRange.name)!;
+      final xte = dataSet.find(Source.network, Property.crossTrackError.name)!;
+      await tester.runAsync(() async {
+        active.updateValue(
+          BoundValue<SingleValue<int>>(
+            Source.network,
+            Property.activeWaypoint,
+            const SingleValue(1),
+          ),
+        );
+        range.updateValue(boundSingleValue(500.0, Property.waypointRange));
+        xte.updateValue(boundSingleValue(20.0, Property.crossTrackError));
+        name.updateValue(
+          BoundValue<SingleValue<String>>(
+            Source.network,
+            Property.waypointName,
+            const SingleValue('Wingfield Enter'),
+          ),
+        );
+      });
+      await tester.pump();
+      expect(find.text('WPT: Wingfield Enter'), findsOneWidget);
+      expect(find.textContaining('C: COG'), findsNothing);
+      expect(find.textContaining('XTE 20.0 m'), findsOneWidget);
+      await tester.runAsync(() async {
+        active.updateValue(
+          BoundValue<SingleValue<int>>(
+            Source.network,
+            Property.activeWaypoint,
+            const SingleValue(0),
+          ),
+        );
+      });
+      await tester.pump();
+      expect(find.text('WPT: --'), findsOneWidget);
+      expect(find.text('XTE: no active waypoint'), findsOneWidget);
+      await tester.runAsync(() async {
+        for (final element in [name, active, range, xte]) {
+          element.invalidateValue();
+        }
+      });
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() async {
+        dataSet.dispose();
+      });
+    });
 
     testWidgets('stacked readings edit through the existing selector and save independently', (
       tester,

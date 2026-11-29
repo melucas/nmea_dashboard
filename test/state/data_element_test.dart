@@ -33,6 +33,31 @@ BoundValue<SingleValue<double>> _boundMagHeading(double value) {
 }
 
 void main() {
+  test('waypoint text changes immediately and expires without numeric stats', () {
+    fakeAsync((async) {
+      final element = ConsistentDataElement.newForProperty(
+        Source.network,
+        Property.waypointName,
+        Staleness(const Duration(milliseconds: 100)),
+      );
+      int notifications = 0;
+      element.addListener(() {
+        notifications++;
+      });
+      void put(String text) => element.updateValue(
+        BoundValue<SingleValue<String>>(Source.network, Property.waypointName, SingleValue(text)),
+      );
+      put('First');
+      put('Wingfield Enter');
+      expect((element.value as SingleValue<String>).data, 'Wingfield Enter');
+      expect(notifications, 2);
+      expect(element is WithStats, isFalse);
+      async.elapse(const Duration(milliseconds: 101));
+      expect(element.value, isNull);
+      element.dispose();
+    });
+  });
+
   test('data element should inialize with correct values', () {
     final element = ConsistentDataElement<SingleValue<double>>(
       Source.local,

@@ -45,6 +45,8 @@ abstract class Value {
   static V? deserialize<V extends Value>(String input) {
     if (V == SingleValue<double>) {
       return SingleValue.deserialize(input) as V?;
+    } else if (V == SingleValue<String>) {
+      return SingleValue(input) as V;
     } else if (V == DoubleValue<double>) {
       return DoubleValue.deserialize(input) as V?;
     } else if (V == AugmentedBearing) {

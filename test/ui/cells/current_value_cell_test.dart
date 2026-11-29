@@ -57,6 +57,44 @@ void main() {
   }
 
   group('CurrentValueCell', () {
+    testWidgets('long waypoint names scale to fit the box and clear when missing', (tester) async {
+      const longName = 'A very long waypoint name at the entrance to Wingfield';
+      final element = ConsistentDataElement<SingleValue<String>>(
+        Source.network,
+        Property.waypointName,
+        null,
+      );
+      element.updateValue(
+        BoundValue<SingleValue<String>>(
+          Source.network,
+          Property.waypointName,
+          const SingleValue(longName),
+        ),
+      );
+      await pumpCell(
+        tester,
+        CurrentValueCell(
+          element: element,
+          formatter: formattersFor(Dimension.text)['text']!,
+          spec: DataCellSpec('network', 'waypointName', 'current', 'text'),
+        ),
+      );
+      expect(find.text(longName), findsOneWidget);
+      final text = tester.renderObject<RenderBox>(find.text(longName));
+      final bottomRight = text.localToGlobal(Offset(text.size.width, text.size.height));
+      final topLeft = text.localToGlobal(Offset.zero);
+      expect(topLeft.dx, greaterThanOrEqualTo(0));
+      expect(bottomRight.dx, lessThanOrEqualTo(200));
+      expect(bottomRight.dy, lessThanOrEqualTo(150));
+      expect(tester.takeException(), isNull);
+      element.invalidateValue();
+      await tester.pump();
+      expect(find.text(longName), findsNothing);
+      expect(find.text('--'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      element.dispose();
+    });
+
     testWidgets('bearing boxes show degrees on the number and reference only in the units', (
       tester,
     ) async {

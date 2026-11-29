@@ -7,6 +7,7 @@ import 'package:nmea_dashboard/state/data_set.dart';
 import 'package:nmea_dashboard/state/values.dart';
 import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:nmea_dashboard/state/settings/page.dart';
+import 'package:nmea_dashboard/state/settings/network.dart';
 import 'package:nmea_dashboard/ui/forms/edit_page.dart';
 import 'package:nmea_dashboard/ui/instruments/wind.dart';
 import 'package:provider/provider.dart';
@@ -23,17 +24,24 @@ class WindPageContents extends StatelessWidget {
     final response = WindDamping.fromSeconds(page.windDampingSeconds).response;
     final navigation = page.layout == 'windReadouts' ? page.navigation : null;
     final showTrueSpeed = page.windCenter == 'trueWindSpeed';
+    final standard = context.select<NetworkSettings, NetworkStandard>((s) => s.protocol.standard);
+    final showName = page.showWaypointName == true;
+    final showBar = ['rudder', 'crossTrack'].contains(page.windBar);
+    final needsNavigation = navigation != null || showName || page.windBar == 'crossTrack';
     final properties = [
       Property.apparentWindSpeed,
       Property.apparentWindAngle,
       Property.trueWindSpeed,
       Property.trueWindAngle,
-      if (navigation != null) ...[
+      if (needsNavigation || showBar) ...[
         Property.heading,
         Property.courseOverGround,
         Property.waypointBearing,
         Property.waypointRange,
         Property.activeWaypoint,
+        Property.waypointName,
+        Property.crossTrackError,
+        Property.rudderAngle,
       ],
     ];
     final elements = properties.map((p) => dataSet.find(Source.network, p.name)).toList();
@@ -51,14 +59,19 @@ class WindPageContents extends StatelessWidget {
         }
 
         final heading = navigation == null ? null : bearing(4);
-        final active = navigation == null ? null : elements[8]?.value;
-        final range = navigation == null ? null : value(7);
+        final active = !needsNavigation ? null : elements[8]?.value;
+        final range = !needsNavigation ? null : value(7);
         final hasWaypoint =
             active is SingleValue<int> &&
             active.data == 1 &&
             range != null &&
             range.isFinite &&
             range >= 0;
+        final nameValue = needsNavigation ? elements[9]?.value : null;
+        final waypointName =
+            hasWaypoint && nameValue is SingleValue<String> && nameValue.data.isNotEmpty
+            ? nameValue.data
+            : '--';
         final cog = navigation?.showCog == true ? windRelativeBearing(bearing(5), heading) : null;
         final waypoint = navigation != null && hasWaypoint
             ? windRelativeBearing(bearing(6), heading)
@@ -91,23 +104,43 @@ class WindPageContents extends StatelessWidget {
             ),
           ),
         );
-        if (navigation == null) {
+        if (navigation == null && !showName && !showBar) {
           return instrument;
         }
         return Column(
           children: [
             Expanded(child: instrument),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                (navigation.showCog || hasWaypoint) && (heading == null || !heading.isFinite)
-                    ? 'Navigation markers: true heading unavailable'
-                    : '${navigation.showCog ? (cog == null ? "COG unavailable" : "C: COG") : "COG off"}'
-                          '  |  ${waypoint == null ? "WPT unavailable / inactive" : "W: waypoint"}',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelSmall,
+            if (showName)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('WPT: $waypointName', style: Theme.of(context).textTheme.titleSmall),
+                ),
               ),
-            ),
+            if (showBar)
+              SizedBox(
+                height: 64,
+                child: NavigationStatusBar(
+                  rudder: page.windBar == 'rudder',
+                  value: page.windBar == 'rudder'
+                      ? value(11)
+                      : crossTrackDisplayDrift(value(10), standard),
+                  fullScale: page.windBar == 'rudder' ? 50 : (page.crossTrackScaleMeters ?? 50),
+                  activeNavigation: hasWaypoint,
+                ),
+              ),
+            if (navigation != null &&
+                (navigation.showCog || hasWaypoint) &&
+                (heading == null || !heading.isFinite))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Navigation markers: true heading unavailable',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ),
           ],
         );
       },

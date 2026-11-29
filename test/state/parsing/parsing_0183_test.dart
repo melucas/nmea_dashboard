@@ -95,6 +95,11 @@ void main() {
       BoundValueListMatches([
         boundSingleValue(203.71993, Property.waypointRange),
         boundSingleValue(148.0, Property.waypointBearing),
+        BoundValue<SingleValue<String>>(
+          Source.network,
+          Property.waypointName,
+          const SingleValue('0'),
+        ),
         boundSingleValue(1, Property.activeWaypoint),
       ]),
     );
@@ -103,7 +108,14 @@ void main() {
   test('should skip empty RMB ', () {
     expect(
       Nmea0183Parser().parse(_testMsg('BWR', ',,N,,E,,T,,M,,N,')),
-      BoundValueListMatches([boundSingleValue(0, Property.activeWaypoint)]),
+      BoundValueListMatches([
+        BoundValue<SingleValue<String>>(
+          Source.network,
+          Property.waypointName,
+          const SingleValue(''),
+        ),
+        boundSingleValue(0, Property.activeWaypoint),
+      ]),
     );
   });
 
@@ -379,6 +391,20 @@ void main() {
     );
   });
 
+  test('RMB carries the active waypoint name and clears it on cancellation or empty name', () {
+    for (final (status, name, expected) in [
+      ('A', 'Wingfield Enter', 'Wingfield Enter'),
+      ('V', 'Wingfield Enter', ''),
+      ('A', '', ''),
+    ]) {
+      final values = Nmea0183Parser().parse(
+        _testMsg('RMB', '$status,0.01,R,Origin,$name,4514.8506,N,08117.8676,W,0.5,160.0,6.0,V,S'),
+      );
+      final value = values.singleWhere((v) => v.property == Property.waypointName);
+      expect((value.value as SingleValue<String>).data, expected);
+    }
+  });
+
   test('should parse RMB', () {
     expect(
       Nmea0183Parser().parse(
@@ -388,6 +414,11 @@ void main() {
         boundSingleValue(203.71993, Property.waypointRange, tier: 2),
         boundSingleValue(148.0, Property.waypointBearing, tier: 2),
         boundSingleValue(-185.1999, Property.crossTrackError, tier: 2),
+        BoundValue<SingleValue<String>>(
+          Source.network,
+          Property.waypointName,
+          const SingleValue('0'),
+        ),
         boundSingleValue(1, Property.activeWaypoint),
       ]),
     );
@@ -396,7 +427,14 @@ void main() {
   test('should skip empty RMB ', () {
     expect(
       Nmea0183Parser().parse(_testMsg('RMB', 'A,,R,,,,N,,E,,,,,')),
-      BoundValueListMatches([boundSingleValue(0, Property.activeWaypoint)]),
+      BoundValueListMatches([
+        BoundValue<SingleValue<String>>(
+          Source.network,
+          Property.waypointName,
+          const SingleValue(''),
+        ),
+        boundSingleValue(0, Property.activeWaypoint),
+      ]),
     );
   });
 
@@ -407,7 +445,14 @@ void main() {
     ]) {
       expect(
         Nmea0183Parser().parse(_testMsg('RMB', payload)),
-        BoundValueListMatches([boundSingleValue(0, Property.activeWaypoint)]),
+        BoundValueListMatches([
+          BoundValue<SingleValue<String>>(
+            Source.network,
+            Property.waypointName,
+            const SingleValue(''),
+          ),
+          boundSingleValue(0, Property.activeWaypoint),
+        ]),
       );
     }
   });

@@ -22,6 +22,15 @@ class BwrParser extends SentenceParser {
     }
     return [
       ...ret.nonNulls,
+      BoundValue<SingleValue<String>>(
+        Source.network,
+        Property.waypointName,
+        SingleValue(
+          fields[9].isNotEmpty && fields[5].isNotEmpty && !(fields.length > 12 && fields[12] == 'N')
+              ? fields[11].trim()
+              : '',
+        ),
+      ),
       boundSingleValue(
         fields[9].isNotEmpty && fields[5].isNotEmpty && !(fields.length > 12 && fields[12] == 'N')
             ? 1

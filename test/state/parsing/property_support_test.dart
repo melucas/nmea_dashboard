@@ -53,7 +53,11 @@ void main() {
         !only2000.contains(property),
         reason: '$property 0183',
       );
-      expect(property.supportedBy(NetworkStandard.nmea2000), true, reason: '$property 2000');
+      expect(
+        property.supportedBy(NetworkStandard.nmea2000),
+        property != Property.waypointName,
+        reason: '$property 2000',
+      );
     }
   });
 

@@ -288,6 +288,169 @@ class _DampedWindInstrumentState extends State<DampedWindInstrument>
   }
 }
 
+/// 0183 reports direction to steer; 2000's signed XTE is the vessel's offset.
+/// Convert only for this drift display, preserving existing data/formatters.
+double? crossTrackDisplayDrift(double? value, NetworkStandard standard) {
+  if (value == null || !value.isFinite) {
+    return null;
+  }
+  return standard == NetworkStandard.nmea0183 ? -value : value;
+}
+
+/// A centre-out bar: negative is port/red, positive starboard/green.
+class NavigationStatusBar extends StatelessWidget {
+  final bool rudder;
+  final double? value;
+  final double fullScale;
+  final bool activeNavigation;
+
+  const NavigationStatusBar({
+    required this.rudder,
+    this.value,
+    this.fullScale = 50,
+    this.activeNavigation = false,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final available = value != null && value!.isFinite && (rudder || activeNavigation);
+    final scale = fullScale.isFinite && fullScale > 0 ? fullScale : 50.0;
+    final nautical = !rudder && (scale - 185.2).abs() < 0.001;
+    final units = rudder ? '\u00b0' : (nautical ? ' nm' : ' m');
+    final reading = !available
+        ? 'n/a'
+        : rudder
+        ? value!.abs().toStringAsFixed(0)
+        : nautical
+        ? (value!.abs() / 1852).toStringAsFixed(3)
+        : value!.abs().toStringAsFixed(1);
+    final side = !available || value == 0
+        ? ''
+        : value! < 0
+        ? ' Port'
+        : ' Starboard';
+    final label = !rudder && !activeNavigation
+        ? 'XTE: no active waypoint'
+        : '${rudder ? "Rudder" : "XTE"} $reading${available ? units : ""}$side';
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      label: label,
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 18,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Expanded(
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: NavigationStatusBarPainter(
+                    value: available ? value : null,
+                    fullScale: scale,
+                    rudder: rudder,
+                    colors: colors,
+                    fontFamily: Theme.of(context).textTheme.headlineMedium?.fontFamily,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class NavigationStatusBarPainter extends CustomPainter {
+  final double? value;
+  final double fullScale;
+  final bool rudder;
+  final ColorScheme colors;
+  final String? fontFamily;
+
+  NavigationStatusBarPainter({
+    this.value,
+    required this.fullScale,
+    required this.rudder,
+    required this.colors,
+    this.fontFamily,
+  });
+
+  double? get fraction =>
+      value == null || !value!.isFinite ? null : (value! / fullScale).clamp(-1.0, 1.0);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.width / 2;
+    const top = 1.0;
+    const height = 8.0;
+    canvas.drawRect(
+      Rect.fromLTWH(0, top, size.width, height),
+      Paint()..color = colors.onSurface.withValues(alpha: 0.25),
+    );
+    final amount = fraction;
+    if (amount != null && amount != 0) {
+      final end = center + amount * center;
+      canvas.drawRect(
+        Rect.fromLTRB(math.min(center, end), top, math.max(center, end), top + height),
+        Paint()..color = amount < 0 ? Colors.red : Colors.green,
+      );
+    }
+    for (int i = -5; i <= 5; i++) {
+      final x = center + i * size.width / 10;
+      canvas.drawLine(
+        Offset(x, top),
+        Offset(x, top + height + 3),
+        Paint()
+          ..color = colors.onSurface.withValues(alpha: 0.7)
+          ..strokeWidth = 1,
+      );
+      if (i.abs() < 5 && (size.width >= 320 || i.isEven)) {
+        final magnitude = fullScale * i.abs() / 5;
+        final label = rudder
+            ? '${magnitude.round()}\u00b0'
+            : (fullScale - 185.2).abs() < 0.001
+            ? (magnitude / 1852).toStringAsFixed(2)
+            : '${magnitude.round()}';
+        final text = TextPainter(
+          text: TextSpan(
+            text: label,
+            style: TextStyle(color: colors.onSurface, fontSize: 10, fontFamily: fontFamily),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        text.paint(canvas, Offset(x - text.width / 2, top + height + 5));
+      }
+    }
+    canvas.drawLine(
+      Offset(center, 0),
+      Offset(center, top + height + 4),
+      Paint()
+        ..color = colors.onSurface
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(NavigationStatusBarPainter oldDelegate) =>
+      value != oldDelegate.value ||
+      fullScale != oldDelegate.fullScale ||
+      rudder != oldDelegate.rudder ||
+      colors != oldDelegate.colors ||
+      fontFamily != oldDelegate.fontFamily;
+}
+
 class _WindFace extends CustomPainter {
   final ColorScheme colors;
   final String? fontFamily;

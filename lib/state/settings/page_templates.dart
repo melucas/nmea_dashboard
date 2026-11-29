@@ -29,6 +29,7 @@ enum PageTemplate {
           title,
           [],
           layout: 'windReadouts',
+          windBar: 'rudder',
           windCells: [
             cell('speedThroughWater', 'knots'),
             cell('depthUncalibrated', 'meters'),
@@ -46,6 +47,8 @@ enum PageTemplate {
           [],
           layout: 'windReadouts',
           navigation: const NavigationSpec(),
+          windBar: 'crossTrack',
+          crossTrackScaleMeters: 50,
           windCells: [
             cell('speedOverGround', 'knots'),
             cell('courseOverGround', 'true'),
@@ -53,7 +56,7 @@ enum PageTemplate {
             cell('depthUncalibrated', 'meters'),
             cell('waypointRange', 'nm'),
             cell('waypointBearing', 'true'),
-            cell('crossTrackError', 'meters'),
+            cell('waypointName', 'text'),
             cell('gpsPosition', 'degMin'),
           ],
         );

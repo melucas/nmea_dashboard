@@ -1,6 +1,8 @@
 // This software may be modified and distributed under the terms
 // of the MIT license. See the LICENSE.md file for details.
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nmea_dashboard/state/common.dart';
@@ -84,6 +86,100 @@ void main() {
     expect(displayed.trueAngle, 60);
     expect(displayed.trueSpeedCalculated, isTrue);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  test('cross-track display converts correction direction into drift for each protocol', () {
+    expect(crossTrackDisplayDrift(20, NetworkStandard.nmea0183), -20);
+    expect(crossTrackDisplayDrift(-20, NetworkStandard.nmea0183), 20);
+    expect(crossTrackDisplayDrift(20, NetworkStandard.nmea2000), 20);
+    expect(crossTrackDisplayDrift(-20, NetworkStandard.nmea2000), -20);
+    expect(crossTrackDisplayDrift(double.nan, NetworkStandard.nmea0183), isNull);
+  });
+
+  testWidgets('port fill paints red to the left and starboard fill green to the right', (
+    tester,
+  ) async {
+    for (final value in [-25.0, 25.0]) {
+      final data = await tester.runAsync(() async {
+        final recorder = ui.PictureRecorder();
+        final painter = NavigationStatusBarPainter(
+          value: value,
+          fullScale: 50,
+          rudder: true,
+          colors: ColorScheme.fromSeed(seedColor: Colors.blue),
+        );
+        painter.paint(Canvas(recorder), const Size(200, 40));
+        final picture = recorder.endRecording();
+        final image = await picture.toImage(200, 40);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        image.dispose();
+        picture.dispose();
+        return bytes!;
+      });
+      Color pixel(int x) {
+        final offset = (5 * 200 + x) * 4;
+        return Color.fromARGB(
+          data!.getUint8(offset + 3),
+          data.getUint8(offset),
+          data.getUint8(offset + 1),
+          data.getUint8(offset + 2),
+        );
+      }
+
+      expect(
+        pixel(value < 0 ? 70 : 130).toARGB32(),
+        (value < 0 ? Colors.red : Colors.green).toARGB32(),
+      );
+      expect(
+        pixel(value < 0 ? 130 : 70).toARGB32(),
+        isNot((value < 0 ? Colors.red : Colors.green).toARGB32()),
+      );
+    }
+  });
+
+  test('status bar length scales from the centre and clamps at the edges', () {
+    final colors = ColorScheme.fromSeed(seedColor: Colors.blue);
+    NavigationStatusBarPainter painter(double? value) =>
+        NavigationStatusBarPainter(value: value, fullScale: 50, rudder: false, colors: colors);
+    expect(painter(-25).fraction, -0.5);
+    expect(painter(10).fraction, 0.2);
+    expect(painter(100).fraction, 1);
+    expect(painter(-100).fraction, -1);
+    expect(painter(null).fraction, isNull);
+  });
+
+  testWidgets('rudder works without a waypoint and XTE requires active fresh navigation', (
+    tester,
+  ) async {
+    Future<void> show(NavigationStatusBar bar) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: SizedBox(height: 64, child: bar)),
+        ),
+      );
+    }
+
+    NavigationStatusBarPainter painted() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((w) => w.painter)
+        .whereType<NavigationStatusBarPainter>()
+        .single;
+    await show(const NavigationStatusBar(rudder: true, value: -10));
+    expect(find.text('Rudder 10\u00b0 Port'), findsOneWidget);
+    expect(painted().fraction, -0.2);
+    await show(const NavigationStatusBar(rudder: true));
+    expect(find.text('Rudder n/a'), findsOneWidget);
+    expect(painted().fraction, isNull);
+    await show(const NavigationStatusBar(rudder: false, value: 20));
+    expect(find.text('XTE: no active waypoint'), findsOneWidget);
+    expect(painted().fraction, isNull);
+    await show(const NavigationStatusBar(rudder: false, value: 20, activeNavigation: true));
+    expect(find.text('XTE 20.0 m Starboard'), findsOneWidget);
+    expect(painted().fraction, 0.4);
+    await show(const NavigationStatusBar(rudder: false, activeNavigation: true));
+    expect(find.text('XTE n/a'), findsOneWidget);
+    expect(painted().fraction, isNull);
+    expect(tester.takeException(), isNull);
   });
 
   group('wind dial geometry', () {

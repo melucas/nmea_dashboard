@@ -34,6 +34,41 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('saves waypoint caption and selectable cross-track bar per page', (tester) async {
+      DataPageSpec? saved;
+      await pumpForm(
+        tester,
+        DataPageSpec('Wind', [], layout: 'wind'),
+        onCreate: (value) => saved = value,
+      );
+      final scrollable = find
+          .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Show waypoint name:'),
+        150,
+        scrollable: scrollable,
+      );
+      await tester.tap(find.byType(Switch));
+      await tester.scrollUntilVisible(find.text('Bottom bar:'), 150, scrollable: scrollable);
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cross-track error').last);
+      await tester.pumpAndSettle();
+      final scale = find.byType(DropdownButtonFormField<double>);
+      await tester.scrollUntilVisible(scale, 150, scrollable: scrollable);
+      await tester.tap(scale);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('100 m').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SAVE'));
+      await tester.pump();
+      final restored = PageSettings.pageFromClipboard(PageSettings.pageToClipboard(saved!))!;
+      expect(restored.showWaypointName, isTrue);
+      expect(restored.windBar, 'crossTrack');
+      expect(restored.crossTrackScaleMeters, 100);
+    });
+
     testWidgets('page edits retain customized stacked readings', (tester) async {
       final cells = [
         DataCellSpec('network', 'speedOverGround', 'current', 'knots'),
@@ -83,7 +118,7 @@ void main() {
         DataPageSpec('Wind', [], layout: 'wind'),
         onCreate: (value) => saved = value,
       );
-      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
       await tester.pumpAndSettle();
       await tester.tap(find.text('True wind speed (TWS)').last);
       await tester.pumpAndSettle();
@@ -102,7 +137,7 @@ void main() {
         onCreate: (value) => saved = value,
       );
       expect(find.text('Show COG marker:'), findsOneWidget);
-      await tester.tap(find.byType(Switch));
+      await tester.tap(find.byType(Switch).first);
       await tester.pump();
       await tester.tap(find.text('SAVE'));
       await tester.pump();

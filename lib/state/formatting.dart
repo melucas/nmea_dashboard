@@ -472,6 +472,15 @@ final Map<Dimension, Map<String, Formatter>> _formatters = {
       formatting: (far) => (far == null) ? '--.-' : (far.toStringAsFixed(1)),
     ),
   },
+  Dimension.text: {
+    'text': CustomFormatter<SingleValue<String>>(
+      Dimension.text,
+      'text',
+      null,
+      (value) => value == null || value.data.trim().isEmpty ? '--' : value.data,
+      isDefault: true,
+    ),
+  },
   Dimension.time: {
     // Rendering time without date is very wide, so unlike most other data it
     // would tend to be sized in the cell aspect ratio we're aiming for based

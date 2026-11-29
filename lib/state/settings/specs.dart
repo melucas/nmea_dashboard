@@ -137,6 +137,16 @@ class DataPageSpec extends ChangeNotifier {
   final int? windDampingSeconds;
 
   @JsonKey(includeIfNull: false)
+  final bool? showWaypointName;
+
+  /// Optional bottom bar: rudder or crossTrack; absent means off.
+  @JsonKey(includeIfNull: false)
+  final String? windBar;
+
+  @JsonKey(includeIfNull: false)
+  final double? crossTrackScaleMeters;
+
+  @JsonKey(includeIfNull: false)
   final NavigationSpec? navigation;
 
   /// Four readouts per side, ordered down the left then down the right.
@@ -161,6 +171,9 @@ class DataPageSpec extends ChangeNotifier {
     this.multiWind,
     this.windCenter,
     this.windDampingSeconds,
+    this.showWaypointName,
+    this.windBar,
+    this.crossTrackScaleMeters,
     List<DataCellSpec>? multiCells,
     NavigationSpec? navigation,
     List<DataCellSpec>? windCells,
@@ -169,8 +182,10 @@ class DataPageSpec extends ChangeNotifier {
        navigation =
            navigation ??
            (layout == 'windReadouts' &&
-                   windCells?.map((c) => c.element).join(',') ==
-                       'speedOverGround,courseOverGround,heading,depthUncalibrated,waypointRange,waypointBearing,crossTrackError,gpsPosition'
+                   [
+                     'speedOverGround,courseOverGround,heading,depthUncalibrated,waypointRange,waypointBearing,crossTrackError,gpsPosition',
+                     'speedOverGround,courseOverGround,heading,depthUncalibrated,waypointRange,waypointBearing,waypointName,gpsPosition',
+                   ].contains(windCells?.map((c) => c.element).join(','))
                ? const NavigationSpec()
                : null),
        windCells = layout == 'windReadouts'

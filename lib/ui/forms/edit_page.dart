@@ -70,6 +70,9 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
   MultiWindSpec? _multiWind;
   String? _windCenter;
   late WindDamping _windDamping;
+  late bool _showWaypointName;
+  String? _windBar;
+  double? _crossTrackScaleMeters;
   List<DataCellSpec>? _windCells;
   List<DataCellSpec>? _multiCells;
   NavigationSpec? _navigation;
@@ -85,6 +88,9 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
     _multiWind = widget._pageSpec.multiWind;
     _windCenter = widget._pageSpec.windCenter;
     _windDamping = WindDamping.fromSeconds(widget._pageSpec.windDampingSeconds);
+    _showWaypointName = widget._pageSpec.showWaypointName ?? false;
+    _windBar = widget._pageSpec.windBar;
+    _crossTrackScaleMeters = widget._pageSpec.crossTrackScaleMeters;
     _windCells = widget._pageSpec.windCells;
     _multiCells = widget._pageSpec.multiCells;
     _navigation = widget._pageSpec.navigation;
@@ -116,6 +122,9 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
         multiWind: _savedMultiWind,
         windCenter: _windCenter,
         windDampingSeconds: _windDamping.response.inSeconds,
+        showWaypointName: _showWaypointName ? true : null,
+        windBar: _windBar,
+        crossTrackScaleMeters: _crossTrackScaleMeters,
         windCells: _windCells,
         multiCells: _multiCells,
         navigation: _navigation,
@@ -138,6 +147,9 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
       _multiWind = spec.multiWind;
       _windCenter = spec.windCenter;
       _windDamping = WindDamping.fromSeconds(spec.windDampingSeconds);
+      _showWaypointName = spec.showWaypointName ?? false;
+      _windBar = spec.windBar;
+      _crossTrackScaleMeters = spec.crossTrackScaleMeters;
       _windCells = spec.windCells;
       _multiCells = spec.multiCells;
       _navigation = spec.navigation;
@@ -208,6 +220,48 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
                       }
                     },
                   ),
+                if (_layout == 'wind' || _layout == 'multiWind' || _layout == 'windReadouts') ...[
+                  buildSwitch(
+                    label: 'Show waypoint name',
+                    initialValue: _showWaypointName,
+                    onChanged: (value) {
+                      setState(() {
+                        _showWaypointName = value;
+                      });
+                    },
+                  ),
+                  buildDropdownBox<String>(
+                    label: 'Bottom bar',
+                    items: [
+                      DropdownEntry(value: 'off', text: 'Off'),
+                      DropdownEntry(value: 'rudder', text: 'Rudder angle'),
+                      DropdownEntry(value: 'crossTrack', text: 'Cross-track error'),
+                    ],
+                    initialValue: ['rudder', 'crossTrack'].contains(_windBar) ? _windBar : 'off',
+                    onChanged: (value) {
+                      setState(() {
+                        _windBar = value == 'off' ? null : value;
+                      });
+                    },
+                  ),
+                  if (_windBar == 'crossTrack')
+                    buildDropdownBox<double>(
+                      label: 'Cross-track full scale (each side)',
+                      items: [
+                        DropdownEntry(value: 50.0, text: '50 m'),
+                        DropdownEntry(value: 100.0, text: '100 m'),
+                        DropdownEntry(value: 185.2, text: '0.1 nautical mile'),
+                      ],
+                      initialValue: [50.0, 100.0, 185.2].contains(_crossTrackScaleMeters)
+                          ? _crossTrackScaleMeters
+                          : 50.0,
+                      onChanged: (value) {
+                        setState(() {
+                          _crossTrackScaleMeters = value;
+                        });
+                      },
+                    ),
+                ],
                 if (_layout == 'wind' || _layout == 'multiWind' || _layout == 'windReadouts')
                   const Text(
                     'Instruments use live network data. Grid cells are retained when switching layouts.',
@@ -226,6 +280,9 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
                   multiWind: _savedMultiWind,
                   windCenter: _windCenter,
                   windDampingSeconds: _windDamping.response.inSeconds,
+                  showWaypointName: _showWaypointName ? true : null,
+                  windBar: _windBar,
+                  crossTrackScaleMeters: _crossTrackScaleMeters,
                   windCells: _windCells,
                   multiCells: _multiCells,
                   navigation: _navigation,

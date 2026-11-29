@@ -49,6 +49,7 @@ const Set<Property> _nmea0183Properties = {
   Property.water2Level,
   Property.waterTemperature,
   Property.waypointBearing,
+  Property.waypointName,
   Property.waypointRange,
   Property.yaw,
 };

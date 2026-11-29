@@ -34,6 +34,30 @@ void main() {
     );
   });
 
+  test('bar settings persist per page and fresh templates use the intended defaults', () async {
+    final prefs = await _prefs();
+    final settings = PageSettings(prefs, _pageJson1);
+    final navigation = PageTemplate.navigation.createPage();
+    final sailing = PageTemplate.sailing.createPage();
+    expect(navigation.windBar, 'crossTrack');
+    expect(navigation.windCells![6].element, 'waypointName');
+    expect(navigation.showWaypointName, isNull);
+    expect(sailing.windBar, 'rudder');
+    settings.replacePages([navigation, sailing]);
+    final restored = PageSettings(prefs, _pageJson1).dataPageSpecs.toList();
+    expect(restored.first.windBar, 'crossTrack');
+    expect(restored.last.windBar, 'rudder');
+    expect(
+      PageSettings.pageFromClipboard(
+        PageSettings.pageToClipboard(restored.first),
+      )!.windCells![6].element,
+      'waypointName',
+    );
+    final legacy = DataPageSpec.fromJson({'name': 'Old', 'cells': [], 'layout': 'wind'});
+    expect(legacy.windBar, isNull);
+    expect(legacy.showWaypointName, isNull);
+  });
+
   test('stacked cell edits persist independently and retain grid and side cells', () async {
     final prefs = await _prefs();
     final settings = PageSettings(prefs, _pageJson1);

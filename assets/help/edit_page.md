@@ -171,3 +171,35 @@ is edited, existing speed/depth units and depth reference settings still apply.
 Edited readings are saved separately from grid and side-readout cells, and
 are retained when switching layouts or copying a page. Back without Save
 keeps the existing readings.
+
+# Waypoint name and bottom bar
+
+Long press the wind dial to open the page editor. **Show waypoint name** adds
+an active-waypoint caption below the dial. You can also long press a numeric
+box and choose Network / Navigation / Waypoint name, using the text format.
+Names scale to fit their boxes, including longer names.
+NMEA 0183 RMB and BWR provide the transmitted destination name or identifier;
+blank, cancelled or stale name data shows an unavailable placeholder. This
+release does not resolve NMEA 2000 waypoint names from route-database PGNs.
+
+**Bottom bar** is saved independently for each page: Off, Rudder angle, or
+Cross-track error. New Sailing templates choose rudder; new Navigation templates
+choose XTE and a waypoint-name box in place of the numeric XTE box. Existing pages retain their previous settings.
+
+Rudder mode shows received rudder position on a +/-50-degree scale, with 10-degree
+ticks. It works without active navigation. Negative/port grows red to the left;
+positive/starboard grows green to the right. Missing/stale data leaves the bar
+neutral, rather than implying a centred rudder.
+
+XTE mode shows the boat's drift from the desired track, in distance units rather
+than degrees. Choose a full scale of 50 m, 100 m or 0.1 nautical mile per side.
+Port drift grows red left; starboard drift grows green right. This is opposite
+the direction-to-steer correction in NMEA 0183. The display accounts for that
+without changing stored values or existing numeric XTE formatting. Active,
+fresh waypoint/range and XTE data are required; cancellation clears the fill.
+At the scale limit the colour fills that side; the numeric reading retains the
+actual distance beyond the limit. Colour is accompanied by Port/Starboard text.
+
+The generated NamesAndRudder approach recordings include readable waypoint
+names and synthetic RSA rudder movement for testing these options. These
+rudder angles are a test fixture, not an autopilot/steering model.

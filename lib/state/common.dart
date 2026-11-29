@@ -109,6 +109,7 @@ enum Property {
   water2Level('Fresh Water 2 Level', 'Water 2', Dimension.percentage, group: Group.systems),
   activeWaypoint('Active waypoint data', 'Wpt active', Dimension.integer, group: Group.navigation),
   waypointBearing('Bearing to waypoint', 'Wpt Brg', Dimension.bearing, group: Group.navigation),
+  waypointName('Waypoint name', 'Wpt', Dimension.text, group: Group.navigation),
   waypointRange('Range to waypoint', 'Wpt Rng', Dimension.distance, group: Group.navigation),
   waypointTime('Time to waypoint', 'Wpt Time', Dimension.duration, group: Group.navigation),
   yaw('Yaw angle', 'Yaw', Dimension.angle);
@@ -291,6 +292,7 @@ enum Dimension {
     nativeUnits: 'degrees celcius',
     minValue: SingleValue(-273.15),
   ),
+  text(type: SingleValue<String>, nativeUnits: 'text'),
   time(type: SingleValue<DateTime>, nativeUnits: 'datetime'),
   // Magnetic variation, positive for East.
   variation(type: SingleValue<double>, nativeUnits: 'degrees', derivationFriendly: true),

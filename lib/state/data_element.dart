@@ -131,6 +131,7 @@ abstract class DataElement<V extends Value, U extends Value> with ChangeNotifier
       // Navigation validity changes must reach overlays immediately, including
       // cancellation inside the normal measurement throttle window.
       if (property != Property.activeWaypoint &&
+          property != Property.waypointName &&
           lastUpdateStopwatch.isRunning &&
           lastUpdateStopwatch.elapsed < _freshnessLimit) {
         // If the value already changed recently don't fire listeners.
@@ -162,6 +163,8 @@ class ConsistentDataElement<V extends Value> extends DataElement<V, V> {
       return SingleValueDoubleConsistentDataElement(source, property, staleness);
     } else if (property.dimension.storageType == SingleValue<int>) {
       return ConsistentDataElement<SingleValue<int>>(source, property, staleness);
+    } else if (property.dimension.storageType == SingleValue<String>) {
+      return ConsistentDataElement<SingleValue<String>>(source, property, staleness);
     } else if (property.dimension.storageType == SingleValue<DateTime>) {
       return ConsistentDataElement<SingleValue<DateTime>>(source, property, staleness);
     } else if (property.dimension.storageType == DoubleValue<double>) {
