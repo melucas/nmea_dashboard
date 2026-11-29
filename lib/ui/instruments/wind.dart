@@ -162,7 +162,20 @@ class _WindFace extends CustomPainter {
     final center = size.center(Offset.zero);
     final radius = size.shortestSide * 0.47;
     canvas.drawCircle(center, radius, Paint()..color = colors.surfaceContainerHighest);
-    canvas.drawCircle(center, radius * 0.67, Paint()..color = colors.surface);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = colors.onSurface.withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.0, radius * 0.006),
+    );
+    // Separate the reading area from the dial ring while respecting day/night colours.
+    final innerColor = Color.alphaBlend(
+      colors.onSurface.withValues(alpha: 0.10),
+      colors.surfaceContainerHighest,
+    );
+    canvas.drawCircle(center, radius * 0.67, Paint()..color = innerColor);
     // Side accents identify port/starboard, not calculated sailing targets.
     for (final (start, color) in [(-60.0, Colors.red), (20.0, Colors.green)]) {
       canvas.drawArc(
@@ -236,7 +249,7 @@ class WindPointersPainter extends CustomPainter {
     final radius = size.shortestSide * 0.47;
     // Different lengths and labels distinguish overlapping pointers without colour.
     _pointer(canvas, center, radius, trueAngle, Colors.yellow, 'T', 0.48);
-    _pointer(canvas, center, radius, apparentAngle, Colors.orange, 'A', 0.60);
+    _pointer(canvas, center, radius, apparentAngle, Colors.orange, 'A', 0.50);
   }
 
   void _pointer(
@@ -275,19 +288,35 @@ class WindPointersPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = radius * 0.006,
     );
-    final text = TextPainter(
+    final labelStyle = TextStyle(
+      fontWeight: FontWeight.w900,
+      fontSize: radius * 0.078,
+      fontFamily: fontFamily,
+    );
+    // Some selectable fonts only bundle a regular face. Stroke the glyphs as
+    // well so the marker letters stay visibly bold with any chosen font.
+    final outline = TextPainter(
       text: TextSpan(
         text: label,
-        style: TextStyle(
-          color: Colors.black,
-          fontWeight: FontWeight.bold,
-          fontSize: radius * 0.078,
-          fontFamily: fontFamily,
+        style: labelStyle.copyWith(
+          foreground: Paint()
+            ..color = Colors.black
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = radius * 0.004,
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    text.paint(canvas, Offset(-text.width / 2, -outer + radius * 0.025));
+    final text = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: labelStyle.copyWith(color: Colors.black),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final labelOffset = Offset(-text.width / 2, -outer + radius * 0.025);
+    outline.paint(canvas, labelOffset);
+    text.paint(canvas, labelOffset);
     canvas.restore();
   }
 
