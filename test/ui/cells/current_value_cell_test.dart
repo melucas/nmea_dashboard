@@ -12,6 +12,7 @@ import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:nmea_dashboard/state/settings/ui.dart';
 import 'package:nmea_dashboard/state/values.dart';
 import 'package:nmea_dashboard/ui/cells/current_value_cell.dart';
+import 'package:nmea_dashboard/ui/cells/abstract.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -40,16 +41,25 @@ void main() {
     WidgetTester tester,
     CurrentValueCell cell, {
     TestNavObserver? observer,
+    CellAppearance? appearance,
+    double height = 150,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final settings = UiSettings(await SharedPreferences.getInstance());
+    final content = SizedBox(
+      width: 200,
+      height: height,
+      child: Row(children: [cell]),
+    );
     await tester.pumpWidget(
       ChangeNotifierProvider<UiSettings>.value(
         value: settings,
         child: MaterialApp(
           navigatorObservers: [?observer],
           home: Scaffold(
-            body: SizedBox(width: 200, height: 150, child: Row(children: [cell])),
+            body: appearance == null
+                ? content
+                : Provider<CellAppearance>.value(value: appearance, child: content),
           ),
         ),
       ),
@@ -57,6 +67,33 @@ void main() {
   }
 
   group('CurrentValueCell', () {
+    testWidgets('compact presentation enlarges headings while retaining values and units', (
+      tester,
+    ) async {
+      final element = makeTestElement(initialSpeedMs: 3);
+      CurrentValueCell cell() =>
+          CurrentValueCell(element: element, formatter: formatter, spec: makeTestSpec());
+      double displayedHeadingHeight() {
+        final box = tester.renderObject<RenderBox>(find.text('AWS'));
+        return box.localToGlobal(Offset(0, box.size.height)).dy - box.localToGlobal(Offset.zero).dy;
+      }
+
+      await pumpCell(tester, cell(), height: 100);
+      final normalHeight = displayedHeadingHeight();
+      final normalWeight = tester.widget<Text>(find.text('AWS')).style!.fontWeight;
+      await pumpCell(tester, cell(), height: 100, appearance: CellAppearance.compact);
+      expect(displayedHeadingHeight(), greaterThan(normalHeight * 1.4));
+      expect(tester.widget<Text>(find.text('AWS')).style!.fontWeight, FontWeight.w600);
+      expect(find.text('5.8'), findsOneWidget);
+      expect(find.text('kt'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await pumpCell(tester, cell(), height: 100);
+      expect(displayedHeadingHeight(), closeTo(normalHeight, 0.01));
+      expect(tester.widget<Text>(find.text('AWS')).style!.fontWeight, normalWeight);
+      await tester.pumpWidget(const SizedBox());
+      element.dispose();
+    });
+
     testWidgets('long waypoint names scale to fit the box and clear when missing', (tester) async {
       const longName = 'A very long waypoint name at the entrance to Wingfield';
       final element = ConsistentDataElement<SingleValue<String>>(

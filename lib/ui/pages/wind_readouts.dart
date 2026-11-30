@@ -6,6 +6,7 @@ import 'package:nmea_dashboard/state/data_set.dart';
 import 'package:nmea_dashboard/state/settings/network.dart';
 import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:nmea_dashboard/ui/cells/creation.dart';
+import 'package:nmea_dashboard/ui/cells/abstract.dart';
 import 'package:nmea_dashboard/ui/pages/wind.dart';
 import 'package:provider/provider.dart';
 
@@ -19,8 +20,8 @@ class WindReadoutsPageContents extends StatelessWidget {
     final dataSet = context.watch<DataSet>();
     final standard = context.watch<NetworkSettings>().protocol.standard;
     final cells = spec.windCells ?? [];
-    Widget column(List<int> indices) {
-      return Column(
+    Widget column(List<int> indices, {bool compact = false}) {
+      final content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final index in indices)
@@ -30,6 +31,9 @@ class WindReadoutsPageContents extends StatelessWidget {
               const Expanded(child: SizedBox()),
         ],
       );
+      return compact
+          ? Provider<CellAppearance>.value(value: CellAppearance.compact, child: content)
+          : content;
     }
 
     return LayoutBuilder(
@@ -46,7 +50,7 @@ class WindReadoutsPageContents extends StatelessWidget {
                   2,
                   3,
                   if (spec.windLeftRows == 6) ...[8, 9],
-                ]),
+                ], compact: spec.windLeftRows == 6),
               ),
               const Expanded(flex: 5, child: WindPageContents()),
               Expanded(flex: 3, child: column([4, 5, 6, 7])),
@@ -67,7 +71,7 @@ class WindReadoutsPageContents extends StatelessWidget {
                       2,
                       3,
                       if (spec.windLeftRows == 6) ...[8, 9],
-                    ]),
+                    ], compact: spec.windLeftRows == 6),
                   ),
                   Expanded(child: column([4, 5, 6, 7])),
                 ],

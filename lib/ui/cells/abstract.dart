@@ -27,6 +27,16 @@ class EmptyCell extends Cell {
   }
 }
 
+/// Opt-in presentation for dense instrument columns; ordinary cells have no override.
+enum CellAppearance { standard, compact }
+
+TextStyle cellHeadingStyle(BuildContext context) {
+  final style = Theme.of(context).textTheme.headlineMedium!;
+  return context.watch<CellAppearance?>() == CellAppearance.compact
+      ? style.copyWith(fontWeight: FontWeight.w600)
+      : style;
+}
+
 // A cell whose contents are driven based on some cell specification. Long
 // holding the cell will edit this spec.
 abstract class SpecCell extends Cell {
@@ -77,10 +87,15 @@ abstract class SpecCell extends Cell {
   }
 
   Widget _makeCell(BuildContext context) {
+    final compact = context.watch<CellAppearance?>() == CellAppearance.compact;
     return Container(
       decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface),
-      margin: const EdgeInsets.all(6.0),
-      padding: const EdgeInsets.all(10.0),
+      margin: compact
+          ? const EdgeInsets.symmetric(horizontal: 6, vertical: 3)
+          : const EdgeInsets.all(6.0),
+      padding: compact
+          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 4)
+          : const EdgeInsets.all(10.0),
       child: content,
     );
   }
@@ -103,6 +118,9 @@ abstract class HeadingContentsCell extends SpecCell {
            builder: (context) => CustomMultiChildLayout(
              delegate: _CellContentLayoutDelegate(
                context.select<UiSettings, int>((s) => s.maxHeading.maxHeight).toDouble(),
+               headingFraction: context.watch<CellAppearance?>() == CellAppearance.compact
+                   ? 0.25
+                   : 0.2,
              ),
              children: <Widget>[
                LayoutId(id: _Component.heading, child: _CellHeading(heading)),
@@ -118,11 +136,11 @@ class _CellContentLayoutDelegate extends MultiChildLayoutDelegate {
   // The minimum aspect ratio of the header line.
   static const double _aspectRatio = 6 / 1;
   // The maximum height of the header line as a fraction of cell height.
-  static const double _heightFraction = 1 / 5;
+  final double headingFraction;
   // The maximum absolute height of the header line.
   final double _maxHeight;
 
-  _CellContentLayoutDelegate(this._maxHeight);
+  _CellContentLayoutDelegate(this._maxHeight, {this.headingFraction = 0.2});
 
   @override
   Size getSize(BoxConstraints constraints) {
@@ -133,14 +151,14 @@ class _CellContentLayoutDelegate extends MultiChildLayoutDelegate {
   @override
   void performLayout(Size size) {
     Size headerSize;
-    if (size.width / (size.height * _heightFraction) < _aspectRatio) {
+    if (size.width / (size.height * headingFraction) < _aspectRatio) {
       // The cell is high. If we used the max header height the aspect ratio
       // would be too stubby. Use less height to maintain aspect ratio.
       headerSize = Size(size.width, min(size.width / _aspectRatio, _maxHeight));
     } else {
       // The cell is wide. If we used the ideal aspect ratio the header would
       // take up too much height so cap to the max height fraction.
-      headerSize = Size(size.width, min(size.height * _heightFraction, _maxHeight));
+      headerSize = Size(size.width, min(size.height * headingFraction, _maxHeight));
     }
 
     // Let the units choose its width first since its least likely to overflow.
@@ -165,7 +183,7 @@ class _CellContentLayoutDelegate extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(covariant _CellContentLayoutDelegate oldDelegate) {
-    return oldDelegate._maxHeight != _maxHeight;
+    return oldDelegate._maxHeight != _maxHeight || oldDelegate.headingFraction != headingFraction;
   }
 }
 
@@ -176,7 +194,7 @@ class _CellUnits extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.headlineMedium!;
+    final style = cellHeadingStyle(context);
     return FittedBox(
       fit: BoxFit.contain,
       child: Text(units, style: style),
@@ -191,7 +209,7 @@ class _CellHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.headlineMedium!;
+    final style = cellHeadingStyle(context);
     return FittedBox(
       fit: BoxFit.contain,
       child: Text(heading, style: style),

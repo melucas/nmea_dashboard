@@ -465,6 +465,30 @@ void main() {
       },
     );
 
+    testWidgets('compact headings are confined to six left boxes and keep cell editing', (
+      tester,
+    ) async {
+      await setUpWith(tester, {});
+      pageSpec = PageTemplate.routeNavigation.createPage();
+      pageSettings.setPage(pageSpec);
+      await pumpPage(tester, ignoreOverflow: false);
+      expect(tester.widget<Text>(find.text('Route')).style!.fontWeight, FontWeight.w600);
+      expect(tester.widget<Text>(find.text('SOG')).style!.fontWeight, isNot(FontWeight.w600));
+      await tester.longPress(find.text('Route Time'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit cell'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      pageSpec = PageTemplate.navigation.createPage();
+      await pumpPage(tester, ignoreOverflow: false);
+      expect(tester.widget<Text>(find.text('SOG')).style!.fontWeight, isNot(FontWeight.w600));
+      pageSpec = PageTemplate.sailing.createPage();
+      await pumpPage(tester, ignoreOverflow: false);
+      expect(tester.widget<Text>(find.text('STW')).style!.fontWeight, isNot(FontWeight.w600));
+      await tester.pumpWidget(const SizedBox());
+      dataSet.dispose();
+    });
+
     testWidgets('side layouts fit landscape and portrait without overflow', (tester) async {
       await setUpWith(tester, {});
       tester.view.devicePixelRatio = 1;

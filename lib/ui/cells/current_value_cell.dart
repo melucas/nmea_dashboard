@@ -66,7 +66,7 @@ class _Units extends StatelessWidget {
     return FittedBox(
       fit: BoxFit.contain,
       child: DefaultTextStyle(
-        style: Theme.of(context).textTheme.headlineMedium!,
+        style: cellHeadingStyle(context),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
