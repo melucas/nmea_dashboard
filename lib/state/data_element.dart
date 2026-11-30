@@ -132,6 +132,8 @@ abstract class DataElement<V extends Value, U extends Value> with ChangeNotifier
       // cancellation inside the normal measurement throttle window.
       if (property != Property.activeWaypoint &&
           property != Property.waypointName &&
+          property != Property.routeName &&
+          property != Property.routeWaypointName &&
           lastUpdateStopwatch.isRunning &&
           lastUpdateStopwatch.elapsed < _freshnessLimit) {
         // If the value already changed recently don't fire listeners.

@@ -19,11 +19,11 @@ class WindReadoutsPageContents extends StatelessWidget {
     final dataSet = context.watch<DataSet>();
     final standard = context.watch<NetworkSettings>().protocol.standard;
     final cells = spec.windCells ?? [];
-    Widget column(int start) {
+    Widget column(List<int> indices) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (int index = start; index < start + 4; index++)
+          for (final index in indices)
             if (index < cells.length)
               createCell(dataSet, cells[index], standard)
             else
@@ -38,9 +38,18 @@ class WindReadoutsPageContents extends StatelessWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(flex: 3, child: column(0)),
+              Expanded(
+                flex: 3,
+                child: column([
+                  0,
+                  1,
+                  2,
+                  3,
+                  if (spec.windLeftRows == 6) ...[8, 9],
+                ]),
+              ),
               const Expanded(flex: 5, child: WindPageContents()),
-              Expanded(flex: 3, child: column(4)),
+              Expanded(flex: 3, child: column([4, 5, 6, 7])),
             ],
           );
         }
@@ -51,8 +60,16 @@ class WindReadoutsPageContents extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(child: column(0)),
-                  Expanded(child: column(4)),
+                  Expanded(
+                    child: column([
+                      0,
+                      1,
+                      2,
+                      3,
+                      if (spec.windLeftRows == 6) ...[8, 9],
+                    ]),
+                  ),
+                  Expanded(child: column([4, 5, 6, 7])),
                 ],
               ),
             ),

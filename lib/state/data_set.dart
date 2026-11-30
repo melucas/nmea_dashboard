@@ -15,6 +15,7 @@ import 'package:nmea_dashboard/state/formatting.dart';
 import 'package:nmea_dashboard/state/data_element_history.dart';
 import 'package:nmea_dashboard/state/local.dart';
 import 'package:nmea_dashboard/state/network.dart';
+import 'package:nmea_dashboard/state/route_navigation.dart';
 import 'package:nmea_dashboard/state/settings/alarm.dart';
 import 'package:nmea_dashboard/state/settings/derived_data.dart';
 import 'package:nmea_dashboard/state/settings/network.dart';
@@ -48,6 +49,7 @@ class DataSet with ChangeNotifier {
 
   /// The currently active subscription to network events.
   StreamSubscription? _networkSubscription;
+  late final RouteNavigation routeNavigation;
 
   /// A chain used to ensure network restarts never overlap.
   Future<void> _networkRestartFuture = Future.value();
@@ -77,6 +79,7 @@ class DataSet with ChangeNotifier {
       sources[source] = _createPrimaryDataElements(source);
     }
     // Create all known standard computed data.
+    routeNavigation = RouteNavigation(sources[Source.network]!);
     sources[Source.computed] = _createComputedDataElements();
 
     // Create all known derived data and register to rebuild if the specs for
@@ -223,6 +226,12 @@ class DataSet with ChangeNotifier {
   Map<String, DataElement> _createComputedDataElements() {
     Map<String, DataElement> elementMap = {};
     Map<String, DataElement> networkElements = sources[Source.network]!;
+    for (final property in [Property.routeName, Property.routeWaypointName]) {
+      elementMap[property.name] = RouteTextDataElement(routeNavigation, property);
+    }
+    for (final property in [Property.routeRange, Property.routeTime]) {
+      elementMap[property.name] = RouteNumericDataElement(routeNavigation, property);
+    }
     elementMap[Property.vmgWind.name] = VmgWindCalculatedDataElement(networkElements);
     elementMap[Property.vmgWaypoint.name] = VmgWptCalculatedDataElement(networkElements);
     for (final element in elementMap.values) {
@@ -295,44 +304,49 @@ class DataSet with ChangeNotifier {
     if (_disposed) {
       return;
     }
+    routeNavigation.clearRoutes();
     // Update the staleness all elements use.
     _networkStaleness.duration = _networkSettings.staleness;
     // Push each value to the appropriate element.
     final networkElements = sources[Source.network]!;
-    _networkSubscription = valuesFromNetwork(_networkSettings).listen(
-      (value) {
-        // The presence of periodic null values lets us cancel this subscription
-        // but we can ignore them during the processing.
-        if (value != null) {
-          // Special case sending magnetic heading values to the true heading
-          // data element.
-          final targetProperty = (value.property == Property.headingMag)
-              ? Property.heading
-              : value.property;
-          final element = networkElements[targetProperty.name];
-          if (element == null) {
-            _log.warning('Got unrecognized network value: ${value.property}');
-          } else {
-            element.updateValue(value);
-          }
-        }
-      },
-      onError: (Object e) {
-        _log.severe('Error on network subscription: $e', e);
-      },
-      onDone: () {
-        _log.warning(
-          'Network subscription ended unexpectedly, restarting in '
-          '${_networkRestartDelay.inSeconds} seconds',
+    _networkSubscription =
+        valuesFromNetwork(
+          _networkSettings,
+          onRouteDefinition: routeNavigation.updateDefinition,
+        ).listen(
+          (value) {
+            // The presence of periodic null values lets us cancel this subscription
+            // but we can ignore them during the processing.
+            if (value != null) {
+              // Special case sending magnetic heading values to the true heading
+              // data element.
+              final targetProperty = (value.property == Property.headingMag)
+                  ? Property.heading
+                  : value.property;
+              final element = networkElements[targetProperty.name];
+              if (element == null) {
+                _log.warning('Got unrecognized network value: ${value.property}');
+              } else {
+                element.updateValue(value);
+              }
+            }
+          },
+          onError: (Object e) {
+            _log.severe('Error on network subscription: $e', e);
+          },
+          onDone: () {
+            _log.warning(
+              'Network subscription ended unexpectedly, restarting in '
+              '${_networkRestartDelay.inSeconds} seconds',
+            );
+            _networkSubscription = null;
+            Future.delayed(_networkRestartDelay, () {
+              if (_networkSubscription == null && !_disposed) {
+                _collectNetworkData();
+              }
+            });
+          },
         );
-        _networkSubscription = null;
-        Future.delayed(_networkRestartDelay, () {
-          if (_networkSubscription == null && !_disposed) {
-            _collectNetworkData();
-          }
-        });
-      },
-    );
   }
 
   // Start an infinite stream to keep network values up to date by listening
@@ -365,6 +379,12 @@ class DataSet with ChangeNotifier {
         element.detachFallbackInputs();
       }
     }
+    for (final element in sources[Source.computed]!.values) {
+      if (element is RouteTextDataElement || element is RouteNumericDataElement) {
+        element.dispose();
+      }
+    }
+    routeNavigation.dispose();
     super.dispose();
   }
 }

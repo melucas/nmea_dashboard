@@ -8,7 +8,8 @@ enum PageTemplate {
   wind('Wind', 'Wind dial with apparent wind speed'),
   multiWind('Speed/depth + Wind', 'Large boat speed, depth and wind dial'),
   sailing('Sailing', 'Wind with boat speed, depth, heading and wind readings'),
-  navigation('Navigation', 'Wind with course, position and available waypoint readings');
+  navigation('Navigation', 'Wind with course, position and available waypoint readings'),
+  routeNavigation('Route Navigation', 'Wind with route, waypoint and boat readings');
 
   final String title;
   final String description;
@@ -58,6 +59,28 @@ enum PageTemplate {
             cell('waypointBearing', 'true'),
             cell('waypointName', 'text'),
             cell('gpsPosition', 'degMin'),
+          ],
+        );
+      case PageTemplate.routeNavigation:
+        return DataPageSpec(
+          title,
+          [],
+          layout: 'windReadouts',
+          navigation: const NavigationSpec(),
+          windBar: 'crossTrack',
+          crossTrackScaleMeters: 50,
+          windLeftRows: 6,
+          windCells: [
+            cell('routeName', 'text', source: 'computed'),
+            cell('routeTime', 'hoursMinutes', source: 'computed'),
+            cell('routeRange', 'nm', source: 'computed'),
+            cell('waypointName', 'text'),
+            cell('speedOverGround', 'knots'),
+            cell('courseOverGround', 'true'),
+            cell('heading', 'mag'),
+            cell('depthUncalibrated', 'meters'),
+            cell('waypointTime', 'hoursMinutes'),
+            cell('waypointRange', 'nm'),
           ],
         );
     }

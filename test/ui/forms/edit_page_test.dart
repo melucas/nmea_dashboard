@@ -34,6 +34,36 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('six left readouts save and clipboard paste retains hidden cells', (tester) async {
+      final original = PageTemplate.routeNavigation.createPage();
+      DataPageSpec? saved;
+      await pumpForm(tester, original, onCreate: (value) => saved = value);
+      final field = find.byType(DropdownButtonFormField<int>);
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Four').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SAVE'));
+      await tester.pump();
+      expect(saved!.windLeftRows, isNull);
+      expect(saved!.windCells!.length, 10);
+      expect(saved!.windCells![8].key, original.windCells![8].key);
+      await tester.pumpWidget(const SizedBox());
+      await pumpForm(tester, saved, onCreate: (value) => saved = value);
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Six').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SAVE'));
+      await tester.pump();
+      final restored = PageSettings.pageFromClipboard(PageSettings.pageToClipboard(saved!))!;
+      expect(restored.windLeftRows, 6);
+      expect(restored.windCells![4].element, 'speedOverGround');
+      expect(restored.windCells![8].element, 'waypointTime');
+    });
+
     testWidgets('saves waypoint caption and selectable cross-track bar per page', (tester) async {
       DataPageSpec? saved;
       await pumpForm(

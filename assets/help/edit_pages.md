@@ -28,8 +28,8 @@ At the top right there are four buttons:
 
 # Ready-to-use pages
 
-Choose **Add from template**, then Wind, Speed/depth + Wind, Sailing or
-Navigation. The page opens in the editor; change its name/options and Save
+Choose **Add from template**, then Wind, Speed/depth + Wind, Sailing,
+Navigation or Route Navigation. The page opens in the editor; change its name/options and Save
 to add it. Back cancels without adding anything. Each saved template is an
 independent, editable copy and does not replace existing pages. You can add
 the same template more than once and customize each copy.

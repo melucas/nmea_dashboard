@@ -149,7 +149,11 @@ class DataPageSpec extends ChangeNotifier {
   @JsonKey(includeIfNull: false)
   final NavigationSpec? navigation;
 
-  /// Four readouts per side, ordered down the left then down the right.
+  /// Additional left boxes use slots 8 and 9, preserving existing right slots.
+  @JsonKey(includeIfNull: false)
+  final int? windLeftRows;
+
+  /// Four readouts per side with optional two additional left readouts.
   @JsonKey(includeIfNull: false)
   final List<DataCellSpec>? windCells;
 
@@ -172,6 +176,7 @@ class DataPageSpec extends ChangeNotifier {
     this.windCenter,
     this.windDampingSeconds,
     this.showWaypointName,
+    this.windLeftRows,
     this.windBar,
     this.crossTrackScaleMeters,
     List<DataCellSpec>? multiCells,
@@ -191,7 +196,7 @@ class DataPageSpec extends ChangeNotifier {
        windCells = layout == 'windReadouts'
            ? [
                ...?windCells,
-               for (int i = windCells?.length ?? 0; i < 8; i++)
+               for (int i = windCells?.length ?? 0; i < (windLeftRows == 6 ? 10 : 8); i++)
                  DataCellSpec('unset', '', 'current', ''),
              ]
            : windCells,

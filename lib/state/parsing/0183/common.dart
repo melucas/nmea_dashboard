@@ -10,6 +10,7 @@ import 'package:nmea_dashboard/state/parsing/common.dart';
 import 'package:nmea_dashboard/state/parsing/property_support.dart';
 import 'package:nmea_dashboard/state/parsing/validators.dart';
 import 'package:nmea_dashboard/state/values.dart';
+import 'package:nmea_dashboard/state/route_navigation.dart';
 
 part 'bwr.dart';
 part 'dbt.dart';
@@ -26,6 +27,8 @@ part 'rmb.dart';
 part 'rmc.dart';
 part 'rot.dart';
 part 'rsa.dart';
+part 'rte.dart';
+part 'wpl.dart';
 part 'vdr.dart';
 part 'vhw.dart';
 part 'vlw.dart';
@@ -92,6 +95,14 @@ class Nmea0183Validator extends MessageValidator<String, String> {
 /// Parses strings into nmea messages, keeping track of the count for each
 /// message type.
 class Nmea0183Parser extends MessageParser<String, String> {
+  final _RouteCatalog _routes;
+
+  Nmea0183Parser({void Function(RouteDefinition)? onRouteDefinition})
+    : _routes = _RouteCatalog(onRouteDefinition);
+
+  /// A reconnect must not combine a new stream with old route fragments.
+  void resetRoutes() => _routes.clear();
+
   static final List<SentenceParser> _allParsers = [
     BwrParser(),
     DbtParser(),
@@ -108,6 +119,8 @@ class Nmea0183Parser extends MessageParser<String, String> {
     RmcParser(),
     RotParser(),
     RsaParser(),
+    RteParser(),
+    WplParser(),
     VdrParser(),
     VhwParser(),
     VlwParser(),
@@ -123,8 +136,8 @@ class Nmea0183Parser extends MessageParser<String, String> {
   @override
   Set<String> get ignoredTypes => {
     // Ignore most things related to waypoints and routes except active waypoint.
-    'AAM', 'BOD', 'BWC', 'BRW', 'BWW', 'R00', 'RTE', 'WCV', 'WNC',
-    'WPL', 'XTR', 'WDC', 'WDR', 'WFM', 'WNR',
+    'AAM', 'BOD', 'BWC', 'BRW', 'BWW', 'R00', 'WCV', 'WNC',
+    'XTR', 'WDC', 'WDR', 'WFM', 'WNR',
     // Ignore autopilot control messages.
     'APA', 'APB',
     // Ignore detailed satellite information and GPS datum.
@@ -152,6 +165,15 @@ class Nmea0183Parser extends MessageParser<String, String> {
     }
 
     final fields = message.payload.split(',');
+    if (parser is RteParser) {
+      _routes.addRoute(message.sender, parser.decode(fields));
+      return [];
+    }
+    if (parser is WplParser) {
+      final (name, position) = parser.decode(fields);
+      _routes.addPosition(message.sender, name, position);
+      return [];
+    }
     final values = parser.parse(fields);
     assert(
       values.every((v) => v.property.supportedBy(NetworkStandard.nmea0183)),

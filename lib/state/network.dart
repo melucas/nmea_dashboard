@@ -17,6 +17,7 @@ import 'package:nmea_dashboard/state/parsing/common.dart';
 import 'package:nmea_dashboard/state/parsing/splitters.dart';
 import 'package:nmea_dashboard/state/parsing/validators.dart';
 import 'package:nmea_dashboard/state/settings/network.dart';
+import 'package:nmea_dashboard/state/route_navigation.dart';
 import 'package:nmea_dashboard/state/values.dart';
 import 'package:udp/udp.dart';
 
@@ -65,6 +66,7 @@ typedef PacketProcessor = Stream<BoundValue?> Function(Stream<Uint8List> packetS
 /// [customReconnectTrigger] and [customIdleTimeout] to drive those themselves.
 Stream<BoundValue?> valuesFromNetwork(
   NetworkSettings settings, {
+  void Function(RouteDefinition)? onRouteDefinition,
   ReconnectTrigger? customReconnectTrigger,
   Duration? customIdleTimeout,
 }) {
@@ -72,7 +74,7 @@ Stream<BoundValue?> valuesFromNetwork(
     (NetworkProtocol.nmea0183) => makePacketProcessingFunction(
       CrlfMessageSplitter(startRegex: RegExp(r'[\$!]')),
       Nmea0183Validator(settings.requireChecksum),
-      Nmea0183Parser(),
+      Nmea0183Parser(onRouteDefinition: onRouteDefinition),
     ),
     (NetworkProtocol.nmea2000ngt) => makePacketProcessingFunction(
       DleMessageSplitter(),
@@ -330,6 +332,9 @@ PacketProcessor makePacketProcessingFunction<M, S>(
   var invalidDataReported = false;
 
   return (Stream<Uint8List> packetStream) async* {
+    if (parser is Nmea0183Parser) {
+      (parser as Nmea0183Parser).resetRoutes();
+    }
     await for (final packet in packetStream) {
       parser.logAndClearIfNeeded();
       if (packet.isEmpty) {

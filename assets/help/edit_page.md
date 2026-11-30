@@ -7,7 +7,7 @@ For instrument layouts, use the controls below.
 
 * **Layout**: Choose the existing numeric **Grid**, a circular **Wind** instrument,
   **Speed/depth + Wind** for two instruments side by side in landscape,
-  or **Wind + side readouts** for a wind dial between two columns of four cells.
+  or **Wind + side readouts** for a wind dial between two columns of editable cells.
   Wind shows one large speed in the centre and apparent/true bow-relative pointers
   labelled A/T.
   Missing or stale readings show `--`; unavailable angles have no pointer.
@@ -69,7 +69,7 @@ At the top right there are three buttons:
 
 # Wind side readouts
 
-Wind + side readouts has four cells on the left and four on the right.
+Wind + side readouts has four cells on the right and a choice of four or six on the left. Reducing to four retains the extra two cell definitions.
 Long press any cell to choose its data and units, just like a Grid cell.
 Its cell selections are saved separately from Grid cells and retained when
 switching layouts. In portrait, both columns appear below the wind dial.
@@ -78,8 +78,8 @@ The side cells retain the existing Grid formatting and alarm colours.
 To start with configured readings, open Pages and choose Add from template.
 Sailing includes STW, depth below transducer, magnetic heading, SOG, TWS,
 AWA, TWA and wind VMG. Navigation includes SOG, true COG, magnetic heading,
-depth below transducer, waypoint range, true waypoint bearing, cross-track
-error and GPS position. These are live fields; availability depends on the
+depth below transducer, waypoint range, true waypoint bearing, waypoint
+name and GPS position. These are live fields; availability depends on the
 received data. Navigation uses a wind dial, not a heading compass.
 
 # Navigation markers
@@ -203,3 +203,34 @@ actual distance beyond the limit. Colour is accompanied by Port/Starboard text.
 The generated NamesAndRudder approach recordings include readable waypoint
 names and synthetic RSA rudder movement for testing these options. These
 rudder angles are a test fixture, not an autopilot/steering model.
+
+# Route Navigation template
+
+**Route Navigation** is an additional template; the original Navigation template
+and saved pages retain their existing readouts. It starts with six left boxes:
+route name, route time, route distance, waypoint name, waypoint time and waypoint
+distance. Four right boxes show SOG, COG, heading and depth at sensor. All boxes
+remain editable by long press. Page editing offers four or six left readouts.
+
+Choose **Computed / Navigation** for Route name, Route and waypoint name (two
+lines), Remaining route distance or Time to route destination. Long names scale
+to fit, like other text values. Route name needs a complete NMEA 0183 RTE list
+that uniquely matches the fresh active waypoint. Remaining distance also needs
+WPL coordinates for the remaining legs. Ambiguous routes show unavailable.
+Complete RTE lists do not prove autopilot engagement. Matching uses the unique
+waypoint and transmitted route order. A complete identical ordered route from
+the same sender replaces its older name, so switching from SIM to a named copy
+does not create two competing paths. Different paths remain ambiguous;
+reverse-route and pilot-mode validation
+still require boat data. NMEA 2000 route metadata is not decoded yet.
+
+Route distance adds the current waypoint range to the remaining great-circle
+legs. Route time divides that distance by current SOG; the calculator icon
+identifies these estimates. It cannot predict future sailing speed, tacks,
+currents or stops. Stale navigation, missing geometry or near-zero SOG makes the
+time unavailable. Receiving only waypoint RMB data cannot supply route totals.
+
+The Wingfield RouteInfo recording includes the actual route name in RTE. Select
+it explicitly in the UDP simulator and restart playback to load the refreshed file. Route definitions now repeat at a
+paced rate during playback, so late joiners can recover within about one minute
+at normal speed. Identical repeats retain the last complete definition.

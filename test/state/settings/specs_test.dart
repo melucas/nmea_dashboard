@@ -9,11 +9,40 @@ import 'package:nmea_dashboard/state/settings/page_templates.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('route template adds left boxes without changing Navigation or right cell slots', () {
+    final original = PageTemplate.navigation.createPage();
+    expect(original.windCells!.length, 8);
+    expect(original.windLeftRows, isNull);
+    final route = PageTemplate.routeNavigation.createPage();
+    final restored = DataPageSpec.fromJson(json.decode(json.encode(route.toJson())));
+    expect(restored.windLeftRows, 6);
+    expect(restored.windCells!.length, 10);
+    expect(restored.windCells![0].element, 'routeName');
+    expect(restored.windCells![4].element, 'speedOverGround');
+    expect(restored.windCells![8].element, 'waypointTime');
+    final reduced = DataPageSpec('Four', [], layout: 'windReadouts', windCells: restored.windCells);
+    expect(reduced.windCells!.length, 10);
+    expect(reduced.windCells![9].key, restored.windCells![9].key);
+    final expanded = DataPageSpec(
+      'Six',
+      [],
+      layout: 'windReadouts',
+      windLeftRows: 6,
+      windCells: original.windCells,
+    );
+    expect(expanded.windCells!.length, 10);
+    expect(expanded.windCells![4].key, original.windCells![4].key);
+    expect(expanded.windCells![8].source, 'unset');
+  });
+
   test(
-    'only Navigation template enables overlays; legacy pages migrate and COG choice round trips',
+    'only navigation templates enable overlays; legacy pages migrate and COG choice round trips',
     () {
       for (final template in PageTemplate.values) {
-        expect(template.createPage().navigation != null, template == PageTemplate.navigation);
+        expect(
+          template.createPage().navigation != null,
+          [PageTemplate.navigation, PageTemplate.routeNavigation].contains(template),
+        );
       }
       final current = PageTemplate.navigation.createPage();
       final legacy = current.toJson()..remove('navigation');

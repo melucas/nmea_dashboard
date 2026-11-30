@@ -57,6 +57,7 @@ DataPageSpec _$DataPageSpecFromJson(Map<String, dynamic> json) => DataPageSpec(
   windCenter: json['windCenter'] as String?,
   windDampingSeconds: (json['windDampingSeconds'] as num?)?.toInt(),
   showWaypointName: json['showWaypointName'] as bool?,
+  windLeftRows: (json['windLeftRows'] as num?)?.toInt(),
   windBar: json['windBar'] as String?,
   crossTrackScaleMeters: (json['crossTrackScaleMeters'] as num?)?.toDouble(),
   multiCells: (json['multiCells'] as List<dynamic>?)
@@ -80,6 +81,7 @@ Map<String, dynamic> _$DataPageSpecToJson(DataPageSpec instance) => <String, dyn
   'windBar': ?instance.windBar,
   'crossTrackScaleMeters': ?instance.crossTrackScaleMeters,
   'navigation': ?instance.navigation?.toJson(),
+  'windLeftRows': ?instance.windLeftRows,
   'windCells': ?instance.windCells?.map((e) => e.toJson()).toList(),
   'multiCells': ?instance.multiCells?.map((e) => e.toJson()).toList(),
   'cells': instance.cells.map((e) => e.toJson()).toList(),

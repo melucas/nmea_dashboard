@@ -73,6 +73,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
   late bool _showWaypointName;
   String? _windBar;
   double? _crossTrackScaleMeters;
+  int? _windLeftRows;
   List<DataCellSpec>? _windCells;
   List<DataCellSpec>? _multiCells;
   NavigationSpec? _navigation;
@@ -91,6 +92,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
     _showWaypointName = widget._pageSpec.showWaypointName ?? false;
     _windBar = widget._pageSpec.windBar;
     _crossTrackScaleMeters = widget._pageSpec.crossTrackScaleMeters;
+    _windLeftRows = widget._pageSpec.windLeftRows;
     _windCells = widget._pageSpec.windCells;
     _multiCells = widget._pageSpec.multiCells;
     _navigation = widget._pageSpec.navigation;
@@ -126,6 +128,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
         windBar: _windBar,
         crossTrackScaleMeters: _crossTrackScaleMeters,
         windCells: _windCells,
+        windLeftRows: _windLeftRows,
         multiCells: _multiCells,
         navigation: _navigation,
       ),
@@ -150,6 +153,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
       _showWaypointName = spec.showWaypointName ?? false;
       _windBar = spec.windBar;
       _crossTrackScaleMeters = spec.crossTrackScaleMeters;
+      _windLeftRows = spec.windLeftRows;
       _windCells = spec.windCells;
       _multiCells = spec.multiCells;
       _navigation = spec.navigation;
@@ -186,8 +190,18 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
                     },
                   ),
                 if (_layout == 'windReadouts')
-                  const Text(
-                    'Four readouts per side. Long press a readout on the page to select its data.',
+                  buildDropdownBox<int>(
+                    label: 'Left-side readouts',
+                    items: [
+                      DropdownEntry(value: 4, text: 'Four'),
+                      DropdownEntry(value: 6, text: 'Six'),
+                    ],
+                    initialValue: _windLeftRows == 6 ? 6 : 4,
+                    onChanged: (value) {
+                      setState(() {
+                        _windLeftRows = value == 6 ? 6 : null;
+                      });
+                    },
                   ),
                 if (_layout == 'wind' || _layout == 'multiWind' || _layout == 'windReadouts')
                   buildDropdownBox<String>(
@@ -284,6 +298,7 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
                   windBar: _windBar,
                   crossTrackScaleMeters: _crossTrackScaleMeters,
                   windCells: _windCells,
+                  windLeftRows: _windLeftRows,
                   multiCells: _multiCells,
                   navigation: _navigation,
                   key: widget._pageSpec.key,
