@@ -175,6 +175,15 @@ class PageSettings with ChangeNotifier {
     }
   }
 
+  /// Swaps only this page's stacked reading definitions and persists their order.
+  void swapMultiCells(SpecKey pageKey) {
+    final page = _dataPageSpecs[pageKey];
+    if (page != null && page.layout == 'multiWind') {
+      page.swapMultiCells();
+      _save();
+    }
+  }
+
   /// Updates the supplied cell specification using its key.
   void updateCell(DataCellSpec cellSpec) {
     for (final page in _dataPageSpecs.values) {

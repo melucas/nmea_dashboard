@@ -20,12 +20,24 @@ import 'package:provider/provider.dart';
 class EditCellPage extends StatelessWidget {
   final DataCellSpec spec;
   final ValueChanged<DataCellSpec>? onSave;
+  final VoidCallback? onSwap;
   final _formKey = GlobalKey<_EditCellFormState>();
 
-  EditCellPage({required this.spec, this.onSave, super.key});
+  EditCellPage({required this.spec, this.onSave, this.onSwap, super.key});
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<PageSettings>();
+    var swap = onSwap;
+    if (swap == null) {
+      for (final page in settings.dataPageSpecs) {
+        if (page.layout == 'multiWind' &&
+            (page.multiCells?.any((cell) => cell.key == spec.key) ?? false)) {
+          swap = () => settings.swapMultiCells(page.key);
+          break;
+        }
+      }
+    }
     return StatefulFormPage(
       title: 'Edit cell',
       actions: [
@@ -38,7 +50,7 @@ class EditCellPage extends StatelessWidget {
         ),
         const HelpButton('edit_cell.md'),
       ],
-      child: _EditCellForm(key: _formKey, spec: spec, onSave: onSave),
+      child: _EditCellForm(key: _formKey, spec: spec, onSave: onSave, onSwap: swap),
     );
   }
 }
@@ -67,7 +79,8 @@ class _AlarmsButton extends StatelessWidget {
 class _EditCellForm extends StatefulWidget {
   final DataCellSpec spec;
   final ValueChanged<DataCellSpec>? onSave;
-  const _EditCellForm({required this.spec, this.onSave, super.key});
+  final VoidCallback? onSwap;
+  const _EditCellForm({required this.spec, this.onSave, this.onSwap, super.key});
 
   @override
   State<_EditCellForm> createState() => _EditCellFormState();
@@ -257,24 +270,47 @@ class _EditCellFormState extends StatefulFormState<_EditCellForm> {
                 _buildFormatField(),
                 _buildOverrideNameField(),
                 _buildNameField(),
+                if (widget.onSwap != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: _buildSwapButton(),
+                  ),
               ],
             ),
           ),
-          buildSaveButton(
-            postSaver: () {
-              // By this stage all the fields will have saved back to our state and we can be
-              // confident all the fields are populated. Just create a new spec from these
-              // (reusing the previous key) and ask the settings to use it.
-              (widget.onSave ?? _pageSettings.updateCell)(_currentSpec());
-              final dimension = _dataSet.sources[_source]?[_element]?.property.dimension;
-              _formatPrefs.recordUsage(dimension?.name, _format);
-
-              Navigator.pop(context);
-            },
-          ),
+          buildSaveButton(postSaver: _saveCurrent),
         ],
       ),
     );
+  }
+
+  Widget _buildSwapButton() {
+    return OutlinedButton.icon(
+      icon: const Icon(Icons.swap_vert),
+      label: const Text('Swap top and bottom'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.primary,
+        side: BorderSide(color: Theme.of(context).colorScheme.primary),
+        padding: const EdgeInsets.all(20),
+      ),
+      onPressed: () {
+        if (formKey.currentState!.validate()) {
+          formKey.currentState!.save();
+          _saveCurrent(swap: true);
+        }
+      },
+    );
+  }
+
+  /// Swapping is also a save, so edits made before choosing it travel with the box.
+  void _saveCurrent({bool swap = false}) {
+    (widget.onSave ?? _pageSettings.updateCell)(_currentSpec());
+    final dimension = _dataSet.sources[_source]?[_element]?.property.dimension;
+    _formatPrefs.recordUsage(dimension?.name, _format);
+    if (swap) {
+      widget.onSwap?.call();
+    }
+    Navigator.pop(context);
   }
 
   Widget _buildSourceField() {

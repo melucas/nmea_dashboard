@@ -38,6 +38,7 @@ class MultiWindPageContents extends StatelessWidget {
           builder: (_) => EditCellPage(
             spec: spec,
             onSave: (updated) => settings.updateMultiCell(page.key, index, updated),
+            onSwap: () => settings.swapMultiCells(page.key),
           ),
         ),
       );

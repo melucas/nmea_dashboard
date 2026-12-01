@@ -172,6 +172,13 @@ Edited readings are saved separately from grid and side-readout cells, and
 are retained when switching layouts or copying a page. Back without Save
 keeps the existing readings.
 
+In either stacked reading's editor, scroll below the name field to the outlined
+**Swap top and bottom** button. It saves your current
+edits, exchanges the two complete reading configurations, and returns to the
+page. Labels, units, data selection and formatting move with their reading;
+the top slot remains larger. The order is saved on that page. Ordinary grid
+and side-readout editors do not show this action.
+
 # Waypoint name and bottom bar
 
 Long press the wind dial to open the page editor. **Show waypoint name** adds

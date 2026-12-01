@@ -91,6 +91,7 @@ void main() {
       // speedOverGround has Group.general, so source shows "Network - General"
       final spec = DataCellSpec('network', 'speedOverGround', 'current', 'knots');
       await pumpForm(tester, spec);
+      expect(find.text('Swap top and bottom'), findsNothing);
       expect(find.text('Network - General'), findsOneWidget);
       expect(find.text('Speed over ground'), findsOneWidget);
       expect(find.text('SOG'), findsOneWidget);

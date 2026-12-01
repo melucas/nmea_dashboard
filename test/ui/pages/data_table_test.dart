@@ -183,6 +183,82 @@ void main() {
       });
     });
 
+    testWidgets('either stacked reading can swap positions through the existing editor', (
+      tester,
+    ) async {
+      await setUpWith(tester, {});
+      Future<void> showSwap() async {
+        await tester.scrollUntilVisible(
+          find.text('Swap top and bottom'),
+          150,
+          scrollable: find
+              .descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable))
+              .first,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      for (final depthOnTop in [false, true]) {
+        pageSpec = DataPageSpec(
+          'Dual',
+          [],
+          layout: 'multiWind',
+          windCenter: 'trueWindSpeed',
+          multiWind: MultiWindSpec(depthOnTop: depthOnTop),
+        );
+        pageSettings.setPage(pageSpec);
+        await pumpPage(tester);
+        await tester.longPress(find.byKey(const ValueKey('depthReadout')));
+        await tester.pumpAndSettle();
+        await showSwap();
+        expect(find.text('Swap top and bottom'), findsOneWidget);
+        final swapButton = find.ancestor(
+          of: find.text('Swap top and bottom'),
+          matching: find.byType(OutlinedButton),
+        );
+        final saveButton = find.ancestor(
+          of: find.text('SAVE'),
+          matching: find.byType(ElevatedButton),
+        );
+        expect(swapButton, findsOneWidget);
+        expect(find.ancestor(of: swapButton, matching: find.byType(ListView)), findsOneWidget);
+        expect(find.ancestor(of: saveButton, matching: find.byType(ListView)), findsNothing);
+        expect(find.byIcon(Icons.swap_vert), findsOneWidget);
+        expect(
+          tester.getTopLeft(saveButton).dy - tester.getBottomLeft(swapButton).dy,
+          greaterThanOrEqualTo(12),
+        );
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(pageSpec.multiCells, isNull);
+        await tester.longPress(find.byKey(const ValueKey('speedReadout')));
+        await tester.pumpAndSettle();
+        await showSwap();
+        await tester.tap(find.text('Swap top and bottom'));
+        await tester.pumpAndSettle();
+        expect(find.text('Edit cell'), findsNothing);
+        expect(pageSpec.multiCells!.first.element, 'depthUncalibrated');
+        final speedY = tester.getTopLeft(find.text('STW')).dy;
+        final depthY = tester.getTopLeft(find.text('XDR Depth')).dy;
+        expect(speedY < depthY, depthOnTop);
+        expect(pageSpec.windCenter, 'trueWindSpeed');
+        // The next long press uses the generic cell editor after customization.
+        await tester.longPress(find.text('XDR Depth'));
+        await tester.pumpAndSettle();
+        await showSwap();
+        await tester.tap(find.text('Swap top and bottom'));
+        await tester.pumpAndSettle();
+        expect(pageSpec.multiCells!.first.element, 'speedThroughWater');
+        expect(
+          tester.getTopLeft(find.text('STW')).dy < tester.getTopLeft(find.text('XDR Depth')).dy,
+          !depthOnTop,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      }
+      dataSet.dispose();
+    });
+
     testWidgets('stacked readings edit through the existing selector and save independently', (
       tester,
     ) async {

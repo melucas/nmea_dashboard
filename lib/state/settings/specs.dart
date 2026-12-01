@@ -240,6 +240,16 @@ class DataPageSpec extends ChangeNotifier {
     ];
   }
 
+  /// Exchanges complete reading definitions; visual top remains the larger slot.
+  void swapMultiCells() {
+    if (layout != 'multiWind') {
+      return;
+    }
+    final readings = multiCells ?? defaultMultiCells;
+    multiCells = [readings[1], readings[0], ...readings.skip(2)];
+    notifyListeners();
+  }
+
   void updateMultiCell(int index, DataCellSpec cellSpec) {
     multiCells ??= defaultMultiCells;
     multiCells![index] = cellSpec;

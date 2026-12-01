@@ -58,6 +58,72 @@ void main() {
     expect(legacy.showWaypointName, isNull);
   });
 
+  test('stacked swap persists complete definitions without changing other page settings', () async {
+    final prefs = await _prefs();
+    final settings = PageSettings(prefs, _pageJson1);
+    final readings = [
+      DataCellSpec(
+        'network',
+        'speedOverGround',
+        'average',
+        'knots',
+        name: 'Boat speed',
+        statsInterval: 'fifteenSec',
+      ),
+      DataCellSpec('network', 'depthWithOffset', 'current', 'feet', name: 'Waterline depth'),
+    ];
+    final page = DataPageSpec(
+      'Dual',
+      [DataCellSpec('network', 'heading', 'current', 'true')],
+      layout: 'multiWind',
+      multiCells: readings,
+      windCenter: 'trueWindSpeed',
+      windDampingSeconds: 5,
+      multiWind: const MultiWindSpec(depthOnTop: true),
+    );
+    settings.setPage(page);
+    settings.swapMultiCells(page.key);
+    expect(page.multiCells!.first, same(readings.last));
+    expect(page.multiCells!.last, same(readings.first));
+    final restoredSettings = PageSettings(prefs, _pageJson1);
+    final restored = restoredSettings.dataPageSpecs.last;
+    expect(restored.multiCells!.first.toJson(), readings.last.toJson());
+    expect(restored.multiCells!.last.toJson(), readings.first.toJson());
+    expect(restored.windCenter, 'trueWindSpeed');
+    expect(restored.windDampingSeconds, 5);
+    expect(restored.multiWind!.depthOnTop, isTrue);
+    expect(restored.cells.single.element, 'heading');
+    restoredSettings.swapMultiCells(restored.key);
+    expect(restored.multiCells!.first.element, 'speedOverGround');
+    expect(restored.multiCells!.first.statsInterval, 'fifteenSec');
+    expect(restored.multiCells!.first.name, 'Boat speed');
+    expect(restoredSettings.dataPageSpecs.first.name, 'p1');
+  });
+
+  test('legacy stacked swap keeps configured depth reference and units', () async {
+    final prefs = await _prefs();
+    final settings = PageSettings(prefs, _pageJson1);
+    for (final depthOnTop in [false, true]) {
+      final page = DataPageSpec(
+        'Legacy',
+        [],
+        layout: 'multiWind',
+        multiWind: MultiWindSpec(
+          depthOnTop: depthOnTop,
+          depthWithOffset: true,
+          depthFormat: 'feet',
+        ),
+      );
+      settings.setPage(page);
+      expect(page.multiCells, isNull);
+      settings.swapMultiCells(page.key);
+      expect(page.multiCells!.first.element, 'depthWithOffset');
+      expect(page.multiCells!.first.format, 'feet');
+      expect(page.multiCells!.last.element, 'speedThroughWater');
+      expect(page.multiWind!.depthOnTop, depthOnTop);
+    }
+  });
+
   test('stacked cell edits persist independently and retain grid and side cells', () async {
     final prefs = await _prefs();
     final settings = PageSettings(prefs, _pageJson1);
