@@ -110,6 +110,10 @@ class NavigationSpec {
   Map<String, dynamic> toJson() => _$NavigationSpecToJson(this);
 }
 
+// Omit new defaults so unchanged legacy page JSON stays unchanged.
+bool? _visibleToJson(bool visible) => visible ? null : false;
+bool? _startupToJson(bool startup) => startup ? true : null;
+
 /// A serializable specification that may be used to recreate a table
 /// of data elements.
 @JsonSerializable(explicitToJson: true)
@@ -120,6 +124,12 @@ class DataPageSpec extends ChangeNotifier {
 
   /// A short name for the page
   final String name;
+
+  /// Visibility and preferred startup belong to the page, so exports retain them.
+  @JsonKey(defaultValue: true, includeIfNull: false, toJson: _visibleToJson)
+  bool visible;
+  @JsonKey(defaultValue: false, includeIfNull: false, toJson: _startupToJson)
+  bool startup;
 
   /// The page layout: grid, wind, or multiWind.
   @JsonKey(defaultValue: 'grid')
@@ -172,6 +182,8 @@ class DataPageSpec extends ChangeNotifier {
     this.name,
     this.cells, {
     this.layout = 'grid',
+    this.visible = true,
+    this.startup = false,
     this.multiWind,
     this.windCenter,
     this.windDampingSeconds,

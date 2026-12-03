@@ -15,6 +15,7 @@ import 'package:nmea_dashboard/state/formatting.dart';
 import 'package:nmea_dashboard/state/data_element_history.dart';
 import 'package:nmea_dashboard/state/local.dart';
 import 'package:nmea_dashboard/state/network.dart';
+import 'package:nmea_dashboard/state/nmea_capture.dart';
 import 'package:nmea_dashboard/state/route_navigation.dart';
 import 'package:nmea_dashboard/state/settings/alarm.dart';
 import 'package:nmea_dashboard/state/settings/derived_data.dart';
@@ -50,6 +51,7 @@ class DataSet with ChangeNotifier {
   /// The currently active subscription to network events.
   StreamSubscription? _networkSubscription;
   late final RouteNavigation routeNavigation;
+  final NmeaCapture capture = NmeaCapture();
 
   /// A chain used to ensure network restarts never overlap.
   Future<void> _networkRestartFuture = Future.value();
@@ -304,6 +306,9 @@ class DataSet with ChangeNotifier {
     if (_disposed) {
       return;
     }
+    if (capture.active || capture.starting) {
+      await capture.stop(reason: 'Stopped: network settings changed');
+    }
     routeNavigation.clearRoutes();
     // Update the staleness all elements use.
     _networkStaleness.duration = _networkSettings.staleness;
@@ -313,6 +318,8 @@ class DataSet with ChangeNotifier {
         valuesFromNetwork(
           _networkSettings,
           onRouteDefinition: routeNavigation.updateDefinition,
+          onPacket: capture.recordPacket,
+          onConnection: capture.connectionOpened,
         ).listen(
           (value) {
             // The presence of periodic null values lets us cancel this subscription
@@ -385,6 +392,7 @@ class DataSet with ChangeNotifier {
       }
     }
     routeNavigation.dispose();
+    capture.dispose();
     super.dispose();
   }
 }

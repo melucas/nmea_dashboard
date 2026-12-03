@@ -65,6 +65,8 @@ class _EditPageForm extends StatefulWidget {
 class _EditPageFormState extends StatefulFormState<_EditPageForm> {
   late String _name;
   late String _layout;
+  late bool _visible;
+  late bool _startup;
   late int _size;
   late List<DataCellSpec> _cells;
   MultiWindSpec? _multiWind;
@@ -84,6 +86,8 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
   void initState() {
     _name = widget._pageSpec.name;
     _layout = widget._pageSpec.layout;
+    _visible = widget._pageSpec.visible;
+    _startup = widget._pageSpec.startup;
     _size = widget._pageSpec.cells.length;
     _cells = widget._pageSpec.cells;
     _multiWind = widget._pageSpec.multiWind;
@@ -121,6 +125,8 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
         _name,
         _resizedCells(),
         layout: _layout,
+        visible: _visible,
+        startup: _startup,
         multiWind: _savedMultiWind,
         windCenter: _windCenter,
         windDampingSeconds: _windDamping.response.inSeconds,
@@ -145,6 +151,8 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
     setState(() {
       _name = spec.name;
       _layout = spec.layout;
+      _visible = spec.visible;
+      _startup = spec.startup;
       _size = spec.cells.length;
       _cells = spec.cells;
       _multiWind = spec.multiWind;
@@ -291,6 +299,8 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
                   _name,
                   _resizedCells(),
                   layout: _layout,
+                  visible: _visible,
+                  startup: _startup,
                   multiWind: _savedMultiWind,
                   windCenter: _windCenter,
                   windDampingSeconds: _windDamping.response.inSeconds,

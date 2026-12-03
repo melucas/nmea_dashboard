@@ -300,6 +300,41 @@ void main() {
       sender.close();
     });
 
+    test('packet capture observes exact invalid and fragmented input before parsing', () async {
+      final port = await freePort();
+      final settings = (await emptySettings())
+        ..set(mode: NetworkMode.udpListen, port: port, protocol: NetworkProtocol.nmea0183);
+      final packets = <List<int>>[];
+      int connections = 0;
+      final sub = valuesFromNetwork(
+        settings,
+        customReconnectTrigger: FakeReconnectTrigger(),
+        onPacket: (packet) => packets.add(packet.toList()),
+        onConnection: () {
+          connections++;
+        },
+      ).listen((_) {});
+      final sender = await UDP.bind(Endpoint.any());
+      try {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        final inputs = [
+          [255, 0, 1],
+          'partial'.codeUnits,
+          '$_mtw\r\n'.codeUnits,
+        ];
+        for (final packet in inputs) {
+          await sender.send(packet, Endpoint.loopback(port: Port(port)));
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        expect(packets, inputs);
+        expect(connections, 1);
+      } finally {
+        await sub.cancel();
+        sender.close();
+      }
+    });
+
     test('udp listen honours the require checksum setting', () async {
       final packet = '$_mtwNoChecksum\r\n'.codeUnits;
       expect(

@@ -35,6 +35,8 @@ class _UiSettingsFormState extends StatefulFormState<_UiSettingsForm> {
   late HeadingSize _maxHeading;
   late bool _darkTheme;
   late bool _keepScreenAwake;
+  late bool _showStatusBar;
+  late bool _showNavigationBar;
 
   @override
   void initState() {
@@ -43,6 +45,8 @@ class _UiSettingsFormState extends StatefulFormState<_UiSettingsForm> {
     _maxHeading = widget._settings.maxHeading;
     _darkTheme = widget._settings.darkTheme;
     _keepScreenAwake = widget._settings.keepScreenAwake;
+    _showStatusBar = widget._settings.showStatusBar;
+    _showNavigationBar = widget._settings.showNavigationBar;
     super.initState();
   }
 
@@ -62,6 +66,24 @@ class _UiSettingsFormState extends StatefulFormState<_UiSettingsForm> {
                 _buildMaxHeadingField(),
                 _buildDarkThemeField(),
                 _buildKeepScreenAwakeField(),
+                buildSwitch(
+                  label: 'Show top status bar',
+                  initialValue: _showStatusBar,
+                  onChanged: (value) => setState(() {
+                    _showStatusBar = value;
+                  }),
+                ),
+                buildSwitch(
+                  label: 'Show bottom navigation bar',
+                  initialValue: _showNavigationBar,
+                  onChanged: (value) => setState(() {
+                    _showNavigationBar = value;
+                  }),
+                ),
+                const Text(
+                  'Swipe from the screen edge to reveal hidden Android bars. '
+                  'Samsung’s separate app-icon taskbar may require its tablet setting.',
+                ),
               ],
             ),
           ),
@@ -71,6 +93,10 @@ class _UiSettingsFormState extends StatefulFormState<_UiSettingsForm> {
               widget._settings.setMaxHeading(_maxHeading);
               widget._settings.setDarkTheme(_darkTheme);
               widget._settings.setKeepScreenAwake(_keepScreenAwake);
+              widget._settings.setSystemBars(
+                status: _showStatusBar,
+                navigation: _showNavigationBar,
+              );
               Navigator.pop(context);
             },
           ),

@@ -2,8 +2,13 @@
 // This software may be modified and distributed under the terms
 // of the MIT license. See the LICENCE.md file for details.
 
+import 'dart:io';
+import 'package:nmea_dashboard/state/device_services.dart';
+import 'package:nmea_dashboard/state/log_set.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
 import 'package:nmea_dashboard/state/alarms.dart';
 import 'package:nmea_dashboard/state/common.dart';
 import 'package:nmea_dashboard/state/values.dart';
@@ -28,6 +33,13 @@ import 'package:nmea_dashboard/ui/instruments/wind.dart';
 import 'package:nmea_dashboard/ui/theme.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _TestConnectivity extends ConnectivityPlatform {
+  @override
+  Future<List<ConnectivityResult>> checkConnectivity() async => [ConnectivityResult.wifi];
+  @override
+  Stream<List<ConnectivityResult>> get onConnectivityChanged => const Stream.empty();
+}
 
 // A silent warning alarm so the warning dialog never tries to play audio.
 Alarm _warning() {
@@ -55,6 +67,11 @@ void main() {
     late FormatPreferences formatPreferences;
 
     Future<void> setUpWith(WidgetTester tester, Map<String, Object> initialPrefs) async {
+      final originalConnectivity = ConnectivityPlatform.instance;
+      ConnectivityPlatform.instance = _TestConnectivity();
+      addTearDown(() {
+        ConnectivityPlatform.instance = originalConnectivity;
+      });
       SharedPreferences.setMockInitialValues(initialPrefs);
       // DataSet and HistoryManagerImpl start periodic timers in their constructors.
       // Build them in the real async zone so those timers are not flagged as pending
@@ -110,6 +127,15 @@ void main() {
             ChangeNotifierProvider<PageSettings>.value(value: pageSettings),
             ChangeNotifierProvider<AlarmSettings>.value(value: alarmSettings),
             Provider<AlarmManager>.value(value: manager),
+            ChangeNotifierProvider<LogSet>(create: (_) => LogSet()),
+            Provider<PackageInfo>.value(
+              value: PackageInfo(
+                appName: 'NMEA Dashboard',
+                packageName: 'com.jsankey.nmea_dashboard',
+                version: '0.5.3',
+                buildNumber: '32',
+              ),
+            ),
           ],
           child: const MaterialApp(home: DataTablePage()),
         ),
@@ -121,6 +147,94 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
     }
+
+    testWidgets('Debug Log starts/stops capture and shows recording on the instrument page', (
+      tester,
+    ) async {
+      await setUpWith(tester, {});
+      late Directory folder;
+      await tester.runAsync(() async {
+        folder = await Directory.systemTemp.createTemp('nmea-capture-ui-');
+      });
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(DeviceServices.channel, (
+        call,
+      ) async {
+        if (call.method == 'captureDirectory') {
+          return folder.path;
+        }
+        return null;
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          DeviceServices.channel,
+          null,
+        ),
+      );
+      await pumpPage(tester);
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Debug Log'),
+        100,
+        scrollable: find
+            .descendant(of: find.byType(Drawer), matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.tap(find.text('Debug Log'));
+      await tester.pumpAndSettle();
+      expect(find.text('Capture NMEA data'), findsOneWidget);
+      Future<void> finishCaptureIO() async {
+        for (int i = 0; i < 500 && dataSet.capture.busy; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+          await tester.pump();
+        }
+        expect(dataSet.capture.busy, isFalse, reason: dataSet.capture.status);
+      }
+
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      await finishCaptureIO();
+      expect(dataSet.capture.active, isTrue);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('NMEA capture is recording'), findsOneWidget);
+      await tester.tap(find.byTooltip('NMEA capture is recording'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      await finishCaptureIO();
+      expect(dataSet.capture.active, isFalse);
+      expect(await tester.runAsync(() => dataSet.capture.recordings()), hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+      dataSet.dispose();
+      await tester.runAsync(() async {
+        await folder.delete(recursive: true);
+      });
+    });
+
+    testWidgets('menu scrolls the final item fully above the bottom inset', (tester) async {
+      await setUpWith(tester, {});
+      tester.view.physicalSize = const Size(800, 400);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 20, bottom: 24);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+      await pumpPage(tester, ignoreOverflow: false);
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      final last = find.text('Help & License');
+      final scroll = find
+          .descendant(of: find.byType(Drawer), matching: find.byType(Scrollable))
+          .first;
+      await tester.scrollUntilVisible(last, 150, scrollable: scroll);
+      await tester.pumpAndSettle();
+      expect(last.hitTestable(), findsOneWidget);
+      expect(tester.getBottomLeft(last).dy, lessThanOrEqualTo(376));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      dataSet.dispose();
+    });
 
     testWidgets('wind caption and XTE bar track active data and clear on cancellation', (
       tester,

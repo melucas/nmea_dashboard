@@ -51,6 +51,8 @@ DataPageSpec _$DataPageSpecFromJson(Map<String, dynamic> json) => DataPageSpec(
       .map((e) => DataCellSpec.fromJson(e as Map<String, dynamic>))
       .toList(),
   layout: json['layout'] as String? ?? 'grid',
+  visible: json['visible'] as bool? ?? true,
+  startup: json['startup'] as bool? ?? false,
   multiWind: json['multiWind'] == null
       ? null
       : MultiWindSpec.fromJson(json['multiWind'] as Map<String, dynamic>),
@@ -73,6 +75,8 @@ DataPageSpec _$DataPageSpecFromJson(Map<String, dynamic> json) => DataPageSpec(
 
 Map<String, dynamic> _$DataPageSpecToJson(DataPageSpec instance) => <String, dynamic>{
   'name': instance.name,
+  'visible': ?_visibleToJson(instance.visible),
+  'startup': ?_startupToJson(instance.startup),
   'layout': instance.layout,
   'multiWind': ?instance.multiWind?.toJson(),
   'windCenter': ?instance.windCenter,

@@ -22,3 +22,15 @@ This form lets you change the basic properties of the user interface.
 
 * **Save**: Save the changes and close the form. Alternatively tap the back
   arrow (at the top left) to close the form without saving changes.
+# Android system bars
+
+**Show top status bar** controls Android's clock/battery/Wi-Fi bar.
+**Show bottom navigation bar** independently controls Android navigation.
+Both default to visible. Save applies and remembers your choices; Back cancels.
+Swipe inward from an edge to reveal hidden system bars temporarily. Hidden bars
+are restored appropriately after returning to the app or closing the keyboard.
+The app remains escapable; this is not kiosk locking.
+
+Samsung's separate row of app icons is a taskbar. Its visibility can depend on
+Samsung/Android settings and is not guaranteed by the navigation-bar switch.
+The current native implementation is Android-specific; verify behavior on your tablet.

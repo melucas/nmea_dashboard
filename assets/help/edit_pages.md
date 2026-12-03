@@ -43,3 +43,29 @@ has a Show COG marker switch. Overlays require compatible true heading and
 fresh input. The waypoint marker is hidden when waypoint data is inactive
 or unavailable. Existing original Navigation template pages are recognized
 without deleting/recreating them.
+
+# Page visibility and startup
+
+Use the eye button below a page name to show/hide it in the swipe sequence.
+At least one page remains visible. Use the star to choose the startup page;
+choosing a hidden page also shows it. The choice survives restarts and reordering.
+Editing a page retains these options. Hidden pages remain available for editing
+and export. Instrument titles show the current visible page number and count.
+
+# JSON files for another tablet
+
+Open **Page files** (folder icon) and choose **Export pages to JSON**. Android's
+save picker lets you choose Downloads or another document location. Transfer
+the JSON file to the other tablet, choose **Import pages from JSON**, and review
+the page names before choosing **Add pages** or **Replace all pages**. Cancel
+leaves the current setup unchanged. Replacement requires that explicit choice.
+Files are human-readable, versioned, limited to 2 MB and 100 pages, and fully
+validated before application. Unsupported file versions leave existing pages intact.
+Existing clipboard JSON and unwrapped page arrays can also be imported.
+
+The file includes page order, visibility/startup, data selections, custom labels,
+formats/units, stacked readings, wind damping/centre and navigation options.
+Adding pages preserves the existing startup choice. Network settings, fonts,
+theme, alarm definitions and user-defined derived-data definitions are separate;
+configure those on each tablet where needed. Imports create fresh local page/cell
+identities. Existing pages are never changed just because bundled templates change.

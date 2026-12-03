@@ -22,6 +22,7 @@ import 'package:nmea_dashboard/state/settings/common.dart';
 import 'package:nmea_dashboard/state/settings/specs.dart';
 import 'package:nmea_dashboard/ui/forms/view_help.dart';
 import 'package:nmea_dashboard/ui/theme.dart';
+import 'package:nmea_dashboard/ui/system_bars.dart';
 import 'package:nmea_dashboard/ui/pages/data_table.dart';
 
 /// The minimum time for which we display the loading screen.
@@ -136,12 +137,15 @@ class _ThemedApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final uiSettings = Provider.of<UiSettings>(context);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: overlayStyle,
-      child: MaterialApp(
-        title: 'NMEA Dashboard',
-        theme: createThemeData(uiSettings),
-        home: _HomePage(),
+    return SystemBars(
+      settings: uiSettings,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: overlayStyle,
+        child: MaterialApp(
+          title: 'NMEA Dashboard',
+          theme: createThemeData(uiSettings),
+          home: _HomePage(),
+        ),
       ),
     );
   }
@@ -175,7 +179,7 @@ class _HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final dataSettings = Provider.of<PageSettings>(context);
     final uiSettings = Provider.of<UiSettings>(context);
-    final initialIdx = dataSettings.selectedPageIndex ?? 0;
+    final initialIdx = dataSettings.selectedPageIndex ?? dataSettings.startupPageIndex;
     final controller = PageController(initialPage: initialIdx, keepPage: false);
     final packageInfo = Provider.of<PackageInfo>(context);
 
@@ -226,7 +230,7 @@ class _HomePage extends StatelessWidget {
           autofocus: true,
           child: PageView(
             controller: controller,
-            children: dataSettings.dataPageSpecs.map((pageSpec) {
+            children: dataSettings.visiblePageSpecs.map((pageSpec) {
               return ChangeNotifierProvider<DataPageSpec>.value(
                 value: pageSpec,
                 child: const DataTablePage(),

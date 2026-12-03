@@ -53,6 +53,33 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('system bars save independently; leaving without Save preserves settings', (
+      tester,
+    ) async {
+      await pumpForm(tester);
+      final scrollable = find
+          .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+          .first;
+      Future<void> toggle(String text) async {
+        final label = find.text('$text:');
+        await tester.scrollUntilVisible(label, 150, scrollable: scrollable);
+        final row = find.ancestor(of: label, matching: find.byType(Row)).last;
+        await tester.tap(find.descendant(of: row, matching: find.byType(Switch)));
+        await tester.pump();
+      }
+
+      await toggle('Show top status bar');
+      expect(settings.showStatusBar, isTrue);
+      await tester.tap(find.text('SAVE'));
+      await tester.pump();
+      expect(settings.showStatusBar, isFalse);
+      expect(settings.showNavigationBar, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      final restored = UiSettings(prefs);
+      expect(restored.showStatusBar, isFalse);
+      expect(restored.showNavigationBar, isTrue);
+    });
+
     testWidgets('shows max heading below heading font', (tester) async {
       await pumpForm(tester);
       final headingFontY = tester.getTopLeft(find.text('Heading font:')).dy;

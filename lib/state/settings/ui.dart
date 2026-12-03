@@ -17,6 +17,8 @@ class UiSettings with ChangeNotifier {
   final PrefValue<String> _headingFont;
   final PrefMappedValue<int, HeadingSize> _maxHeading;
   final PrefValue<bool> _keepScreenAwake;
+  final PrefValue<bool> _showStatusBar;
+  final PrefValue<bool> _showNavigationBar;
   final PrefValue<int> _alarmSilenceSeconds;
 
   // This hardcoded list matches the assets we added to the pubspec.
@@ -47,6 +49,8 @@ class UiSettings with ChangeNotifier {
         (n) => n.maxHeight,
       ),
       _keepScreenAwake = PrefValue(prefs, 'ui_keep_screen_awake', false),
+      _showStatusBar = PrefValue(prefs, 'ui_show_status_bar', true),
+      _showNavigationBar = PrefValue(prefs, 'ui_show_navigation_bar', true),
       _alarmSilenceSeconds = PrefValue(prefs, 'ui_alarm_silence_seconds', 0);
 
   bool get firstRun => _firstRun.value;
@@ -56,6 +60,8 @@ class UiSettings with ChangeNotifier {
   String get valueFont => _valueFont.value;
   String get headingFont => _headingFont.value;
   HeadingSize get maxHeading => _maxHeading.value;
+  bool get showStatusBar => _showStatusBar.value;
+  bool get showNavigationBar => _showNavigationBar.value;
   bool get keepScreenAwake => _keepScreenAwake.value;
   Duration? get alarmSilenceTime =>
       _alarmSilenceSeconds.value == 0 ? null : Duration(seconds: _alarmSilenceSeconds.value);
@@ -102,6 +108,12 @@ class UiSettings with ChangeNotifier {
   void setKeepScreenAwake(bool keepAwake) {
     _keepScreenAwake.set(keepAwake);
     WakelockPlus.toggle(enable: keepAwake);
+    notifyListeners();
+  }
+
+  void setSystemBars({required bool status, required bool navigation}) {
+    _showStatusBar.set(status);
+    _showNavigationBar.set(navigation);
     notifyListeners();
   }
 

@@ -67,6 +67,8 @@ typedef PacketProcessor = Stream<BoundValue?> Function(Stream<Uint8List> packetS
 Stream<BoundValue?> valuesFromNetwork(
   NetworkSettings settings, {
   void Function(RouteDefinition)? onRouteDefinition,
+  void Function(Uint8List)? onPacket,
+  void Function()? onConnection,
   ReconnectTrigger? customReconnectTrigger,
   Duration? customIdleTimeout,
 }) {
@@ -89,14 +91,26 @@ Stream<BoundValue?> valuesFromNetwork(
   };
 
   final idleTimeout = customIdleTimeout ?? _idleTimeout;
+  Stream<BoundValue?> capturePackets(Stream<Uint8List> packets) {
+    onConnection?.call();
+    return packetProcessor(
+      packets.map((packet) {
+        if (packet.isNotEmpty) {
+          onPacket?.call(packet);
+        }
+        return packet;
+      }),
+    );
+  }
+
   Stream<BoundValue?> connect() => switch (settings.mode) {
     (NetworkMode.tcpConnect) => _valuesFromTcpConnect(
       settings.ipAddress,
       settings.port,
-      packetProcessor,
+      capturePackets,
       idleTimeout,
     ),
-    (NetworkMode.udpListen) => _valuesFromUdpListen(settings.port, packetProcessor, idleTimeout),
+    (NetworkMode.udpListen) => _valuesFromUdpListen(settings.port, capturePackets, idleTimeout),
   };
 
   return _restartOnTrigger(connect, customReconnectTrigger ?? PlatformReconnectTrigger());

@@ -52,7 +52,7 @@ class PageSettings with ChangeNotifier {
   /// newest created page or the last selected.
   int? get selectedPageIndex {
     int idx = 0;
-    for (SpecKey pageKey in _dataPageSpecs.keys) {
+    for (final pageKey in visiblePageSpecs.map((page) => page.key)) {
       if (pageKey == _selectedPageKey) {
         return idx;
       }
@@ -63,11 +63,117 @@ class PageSettings with ChangeNotifier {
 
   /// Records selection of a page on some top level UI.
   void selectPage(int index) {
-    _selectedPageKey = _dataPageSpecs.keys.toList()[index];
+    _selectedPageKey = visiblePageSpecs.elementAt(index).key;
   }
 
   /// An iterator over the pages in order.
   Iterable<DataPageSpec> get dataPageSpecs => _dataPageSpecs.values;
+
+  Iterable<DataPageSpec> get visiblePageSpecs =>
+      _dataPageSpecs.values.where((page) => page.visible);
+  int get startupPageIndex {
+    final index = visiblePageSpecs.toList().indexWhere((page) => page.startup);
+    return index < 0 ? 0 : index;
+  }
+
+  bool setPageVisible(SpecKey key, bool visible) {
+    final page = _dataPageSpecs[key];
+    if (page == null || (!visible && page.visible && visiblePageSpecs.length <= 1)) {
+      return false;
+    }
+    page.visible = visible;
+    if (!visible) {
+      page.startup = false;
+    }
+    _save();
+    notifyListeners();
+    return true;
+  }
+
+  void setStartupPage(SpecKey key) {
+    if (!_dataPageSpecs.containsKey(key)) {
+      return;
+    }
+    for (final page in _dataPageSpecs.values) {
+      page.startup = page.key == key;
+    }
+    _dataPageSpecs[key]!.visible = true;
+    _save();
+    notifyListeners();
+  }
+
+  void _ensureVisible() {
+    if (_dataPageSpecs.isNotEmpty && visiblePageSpecs.isEmpty) {
+      _dataPageSpecs.values.first.visible = true;
+    }
+  }
+
+  String exportFile() => const JsonEncoder.withIndent('  ').convert({
+    'format': 'nmea-dashboard-pages',
+    'version': 1,
+    'pages': _dataPageSpecs.values.map((page) => page.toJson()).toList(),
+  });
+
+  /// Decode completely before changing preferences; legacy clipboard JSON is accepted.
+  static List<DataPageSpec> parseFile(String text) {
+    if (utf8.encode(text).length > 2 * 1024 * 1024) {
+      throw const FormatException('Page file exceeds 2 MB');
+    }
+    final decoded = jsonDecode(text.startsWith('\uFEFF') ? text.substring(1) : text);
+    Object? entries;
+    if (decoded is Map<String, dynamic> && decoded['format'] == 'nmea-dashboard-pages') {
+      if (decoded['version'] != 1) {
+        throw const FormatException('Unsupported page-file version');
+      }
+      entries = decoded['pages'];
+    } else if (decoded is Map<String, dynamic> && decoded['kind'] == 'pages') {
+      entries = decoded['data'];
+    } else if (decoded is List) {
+      entries = decoded;
+    } else {
+      throw const FormatException('Not an NMEA Dashboard page file');
+    }
+    if (entries is! List || entries.isEmpty || entries.length > 100) {
+      throw const FormatException('Page file must contain 1 to 100 pages');
+    }
+    try {
+      final result = <DataPageSpec>[];
+      for (final entry in entries) {
+        if (entry is! Map<String, dynamic>) {
+          throw const FormatException('Invalid page definition');
+        }
+        final page = DataPageSpec.fromJson(entry);
+        if (!['grid', 'wind', 'multiWind', 'windReadouts'].contains(page.layout) ||
+            (page.layout == 'grid' && page.cells.isEmpty) ||
+            page.cells.length > 64 ||
+            (page.windCells?.length ?? 0) > 32 ||
+            (page.multiCells?.length ?? 0) > 16) {
+          throw const FormatException('Unsupported page layout or cell count');
+        }
+        result.add(page);
+      }
+      if (!result.any((page) => page.visible) ||
+          result.where((page) => page.startup).length > 1 ||
+          result.any((page) => page.startup && !page.visible)) {
+        throw const FormatException('Page visibility/startup configuration is invalid');
+      }
+      return result;
+    } on TypeError {
+      throw const FormatException('Invalid page fields');
+    }
+  }
+
+  void importPages(List<DataPageSpec> pages, {required bool replace}) {
+    // Clone to prevent shared keys/objects even when importing twice.
+    final copies = pages.map((page) => DataPageSpec.fromJson(page.toJson())).toList();
+    if (!replace) {
+      for (final copy in copies) {
+        copy.startup = false;
+      }
+    }
+    replacePages(replace ? copies : [...dataPageSpecs, ...copies]);
+    _selectedPageKey = null;
+  }
 
   /// Returns a page by its key.
   DataPageSpec? lookupByKey(SpecKey pageKey) {
@@ -154,6 +260,14 @@ class PageSettings with ChangeNotifier {
     if (!_dataPageSpecs.containsKey(pageSpec.key)) {
       _selectedPageKey = pageSpec.key;
     }
+    if (pageSpec.startup) {
+      for (final other in _dataPageSpecs.values) {
+        if (other.key != pageSpec.key) {
+          other.startup = false;
+        }
+      }
+      pageSpec.visible = true;
+    }
     _dataPageSpecs[pageSpec.key] = pageSpec;
     _save();
     notifyListeners();
@@ -226,11 +340,13 @@ class PageSettings with ChangeNotifier {
     for (final spec in pageSpecs) {
       _dataPageSpecs[spec.key] = spec;
     }
+    _ensureVisible();
     _log.info('Loaded ${pageSpecs.length} pages from $source');
   }
 
   /// Saves the configuration of all data pages into shared prefs.
   void _save() {
+    _ensureVisible();
     _prefs.setString(_prefKey, toJson());
   }
 }

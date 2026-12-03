@@ -96,6 +96,7 @@ Widget buildMovableDeletableTile({
   Icon? icon,
   required GestureTapCallback onTap,
   required GestureTapCallback onDeleteTap,
+  Widget? subtitle,
 }) {
   final colorScheme = Theme.of(context).colorScheme;
   return Padding(
@@ -105,6 +106,7 @@ Widget buildMovableDeletableTile({
       index: index,
       child: ListTile(
         title: Text(title),
+        subtitle: subtitle,
         textColor: colorScheme.primary,
         iconColor: colorScheme.primary,
         tileColor: colorScheme.surfaceTint,
@@ -577,8 +579,7 @@ Widget buildStatelessSwitch({
   return Row(
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
-      Text('$label:', style: headingStyle),
-      const Expanded(child: SizedBox()),
+      Expanded(child: Text('$label:', style: headingStyle)),
       Switch(value: value, activeThumbColor: theme.colorScheme.tertiary, onChanged: onChanged),
     ],
   );

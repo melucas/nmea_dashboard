@@ -102,8 +102,39 @@ class _DataTablePageState extends State<DataTablePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(pageSpec.name),
-        actions: [_NotificationsOffButton(), _EditPageButton()],
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(pageSpec.name),
+            Builder(
+              builder: (context) {
+                final pages = context.watch<PageSettings>().visiblePageSpecs.toList();
+                final index = pages.indexWhere((page) => page.key == pageSpec.key);
+                return Text(
+                  '${index < 0 ? 1 : index + 1} / ${pages.isEmpty ? 1 : pages.length}',
+                  style: Theme.of(context).textTheme.labelSmall,
+                );
+              },
+            ),
+          ],
+        ),
+        actions: [
+          ListenableBuilder(
+            listenable: dataSet.capture,
+            builder: (context, _) => dataSet.capture.active
+                ? IconButton(
+                    tooltip: 'NMEA capture is recording',
+                    color: Colors.red,
+                    icon: const Icon(Icons.fiber_manual_record),
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).push(MaterialPageRoute(builder: (_) => ViewLogPage())),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          _NotificationsOffButton(),
+          _EditPageButton(),
+        ],
       ),
       drawer: Drawer(child: _DrawerContent()),
       body: SafeArea(
@@ -410,7 +441,19 @@ class _EditPageButton extends StatelessWidget {
 }
 
 /// The content of the menu drawer.
-class _DrawerContent extends StatelessWidget {
+class _DrawerContent extends StatefulWidget {
+  @override
+  State<_DrawerContent> createState() => _DrawerContentState();
+}
+
+class _DrawerContentState extends State<_DrawerContent> {
+  final _scroll = ScrollController();
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -422,105 +465,119 @@ class _DrawerContent extends StatelessWidget {
 
     final headingStyle = TextStyle(color: enabledColor, fontWeight: FontWeight.bold, fontSize: 30);
 
-    return ListView(
-      // Important: Remove any padding from the ListView.
-      padding: EdgeInsets.zero,
-      children: [
-        DrawerHeader(
-          decoration: BoxDecoration(color: theme.colorScheme.surfaceTint),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('NMEA Dashboard', style: headingStyle),
-              Text('Version: ${packageInfo.version}', style: headingStyle.copyWith(fontSize: 18)),
-            ],
-          ),
-        ),
-        CheckboxListTile(
-          title: Text('Night Mode', style: enabledStyle),
-          secondary: Icon(Icons.dark_mode_outlined, color: enabledColor),
-          controlAffinity: ListTileControlAffinity.trailing,
-          value: uiSettings.nightMode,
-          onChanged: (value) {
-            Navigator.pop(context);
-            uiSettings.toggleNightMode();
-          },
-          activeColor: enabledColor,
-          checkColor: theme.colorScheme.surface,
-        ),
-        ListTile(
-          leading: Icon(Icons.lan_outlined, color: enabledColor),
-          title: Text('Network', style: enabledStyle),
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => NetworkSettingsPage(settings: networkSettings),
+    return SafeArea(
+      child: Scrollbar(
+        controller: _scroll,
+        thumbVisibility: true,
+        child: ListView(
+          controller: _scroll,
+          padding: const EdgeInsets.only(bottom: 16),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: theme.colorScheme.surfaceTint),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('NMEA Dashboard', style: headingStyle),
+                  Text(
+                    'Version: ${packageInfo.version}',
+                    style: headingStyle.copyWith(fontSize: 18),
+                  ),
+                ],
               ),
-            );
-          },
+            ),
+            CheckboxListTile(
+              title: Text('Night Mode', style: enabledStyle),
+              secondary: Icon(Icons.dark_mode_outlined, color: enabledColor),
+              controlAffinity: ListTileControlAffinity.trailing,
+              value: uiSettings.nightMode,
+              onChanged: (value) {
+                Navigator.pop(context);
+                uiSettings.toggleNightMode();
+              },
+              activeColor: enabledColor,
+              checkColor: theme.colorScheme.surface,
+            ),
+            ListTile(
+              leading: Icon(Icons.lan_outlined, color: enabledColor),
+              title: Text('Network', style: enabledStyle),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => NetworkSettingsPage(settings: networkSettings),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.content_copy_outlined, color: enabledColor),
+              title: Text('Pages', style: enabledStyle),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (context) => EditPagesPage()));
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.hub_outlined, color: enabledColor),
+              title: Text('Derived Data', style: enabledStyle),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (context) => EditDerivedElementsPage()));
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.notifications_outlined, color: enabledColor),
+              title: Text('Alarms', style: enabledStyle),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (context) => EditAlarmsPage()));
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.text_format_outlined, color: enabledColor),
+              title: Text('User Interface', style: enabledStyle),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (context) => UiSettingsPage(settings: uiSettings)),
+                );
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.analytics_outlined, color: enabledColor),
+              title: Text('Debug Log', style: enabledStyle),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.of(context).push(MaterialPageRoute(builder: (context) => ViewLogPage()));
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.help_outlined, color: enabledColor),
+              title: Text('Help & License', style: enabledStyle),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => ViewHelpPage(
+                      title: 'Help Overview & License',
+                      filename: 'overview.md',
+                      linkToReleaseNotes: true,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
-        ListTile(
-          leading: Icon(Icons.content_copy_outlined, color: enabledColor),
-          title: Text('Pages', style: enabledStyle),
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.of(context).push(MaterialPageRoute(builder: (context) => EditPagesPage()));
-          },
-        ),
-        ListTile(
-          leading: Icon(Icons.hub_outlined, color: enabledColor),
-          title: Text('Derived Data', style: enabledStyle),
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (context) => EditDerivedElementsPage()));
-          },
-        ),
-        ListTile(
-          leading: Icon(Icons.notifications_outlined, color: enabledColor),
-          title: Text('Alarms', style: enabledStyle),
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.of(context).push(MaterialPageRoute(builder: (context) => EditAlarmsPage()));
-          },
-        ),
-        ListTile(
-          leading: Icon(Icons.text_format_outlined, color: enabledColor),
-          title: Text('User Interface', style: enabledStyle),
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (context) => UiSettingsPage(settings: uiSettings)));
-          },
-        ),
-        ListTile(
-          leading: Icon(Icons.analytics_outlined, color: enabledColor),
-          title: Text('Debug Log', style: enabledStyle),
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.of(context).push(MaterialPageRoute(builder: (context) => ViewLogPage()));
-          },
-        ),
-        ListTile(
-          leading: Icon(Icons.help_outlined, color: enabledColor),
-          title: Text('Help & License', style: enabledStyle),
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => ViewHelpPage(
-                  title: 'Help Overview & License',
-                  filename: 'overview.md',
-                  linkToReleaseNotes: true,
-                ),
-              ),
-            );
-          },
-        ),
-      ],
+      ),
     );
   }
 }
