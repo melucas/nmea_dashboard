@@ -3,6 +3,8 @@
 // of the MIT license. See the LICENCE.md file for details.
 
 import 'package:flutter/material.dart';
+import 'package:nmea_dashboard/ui/instruments/pilot_controls.dart';
+import 'package:nmea_dashboard/ui/instruments/pilot_panel.dart';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:nmea_dashboard/state/alarms.dart';
@@ -144,7 +146,14 @@ class _ThemedApp extends StatelessWidget {
         child: MaterialApp(
           title: 'NMEA Dashboard',
           theme: createThemeData(uiSettings),
-          home: _HomePage(),
+          home: PilotSimulationHost(
+            simulation: context.read<DataSet>().pilotSimulation,
+            child: PilotPanelHost(
+              panel: context.read<DataSet>().pilotPanel,
+              simulation: context.read<DataSet>().pilotSimulation,
+              child: _HomePage(),
+            ),
+          ),
         ),
       ),
     );

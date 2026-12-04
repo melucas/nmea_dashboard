@@ -33,6 +33,40 @@ BoundValue<SingleValue<double>> _boundMagHeading(double value) {
 }
 
 void main() {
+  test('pilot and navigation status changes notify immediately and expire', () {
+    fakeAsync((async) {
+      for (final property in [
+        Property.pilotSteeringMode,
+        Property.pilotHeadingReference,
+        Property.pilotOverride,
+        Property.waypointArrival,
+        Property.waypointPassed,
+        Property.navigationTerminated,
+        Property.waypointId,
+      ]) {
+        final element = ConsistentDataElement.newForProperty(
+          Source.network,
+          property,
+          Staleness(const Duration(milliseconds: 100)),
+        );
+        var notifications = 0;
+        element.addListener(() {
+          notifications++;
+        });
+        element.updateValue(
+          BoundValue<SingleValue<String>>(Source.network, property, const SingleValue('Yes')),
+        );
+        element.updateValue(
+          BoundValue<SingleValue<String>>(Source.network, property, const SingleValue('')),
+        );
+        expect(notifications, 2, reason: property.name);
+        async.elapse(const Duration(milliseconds: 101));
+        expect(element.value, isNull);
+        expect(notifications, 3);
+      }
+    });
+  });
+
   test('waypoint text changes immediately and expires without numeric stats', () {
     fakeAsync((async) {
       final element = ConsistentDataElement.newForProperty(

@@ -9,7 +9,8 @@ enum PageTemplate {
   multiWind('Speed/depth + Wind', 'Large boat speed, depth and wind dial'),
   sailing('Sailing', 'Wind with boat speed, depth, heading and wind readings'),
   navigation('Navigation', 'Wind with course, position and available waypoint readings'),
-  routeNavigation('Route Navigation', 'Wind with route, waypoint and boat readings');
+  routeNavigation('Route Navigation', 'Wind with route, waypoint and boat readings'),
+  pilot('Pilot', 'Received pilot steering mode, target heading and navigation status');
 
   final String title;
   final String description;
@@ -21,6 +22,8 @@ enum PageTemplate {
     }
 
     switch (this) {
+      case PageTemplate.pilot:
+        return DataPageSpec(title, [], layout: 'pilot');
       case PageTemplate.wind:
         return DataPageSpec(title, [], layout: 'wind');
       case PageTemplate.multiWind:

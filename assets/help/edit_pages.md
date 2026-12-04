@@ -69,3 +69,45 @@ Adding pages preserves the existing startup choice. Network settings, fonts,
 theme, alarm definitions and user-defined derived-data definitions are separate;
 configure those on each tablet where needed. Imports create fresh local page/cell
 identities. Existing pages are never changed just because bundled templates change.
+
+
+# Pilot status page
+
+Add **Pilot** from the template list, or choose **Pilot status** as a page layout.
+It displays received steering mode, target heading with its original true/magnetic
+reference, vessel heading, rudder, waypoint distance and navigation flags. Long-press
+opens the existing page editor. The page participates in swiping, visibility/startup
+selection and JSON file sharing without replacing your other pages.
+
+The received-status view sends no steering commands. It supports standard
+NMEA 2000 heading/track status (PGN 127237); manufacturer-specific B&G modes and turn
+requests remain pending recorded-data validation. Main steering/Heading control/Track
+control are received standard descriptions, not inferred Auto/Wind/Standby states.
+Pilot mode/target may be unavailable on an NMEA 0183 feed; RMB can still supply arrival
+status. Missing/stale data shows --; it does not enable demonstration values.
+
+For PC/tablet testing, the separate project Data/Generated folder includes
+Pilot_Status_Synthetic_YD_RAW.txt and its scenario manifest. Replay it with the UDP
+simulator's NMEA 2000 RAW tab at 1x, matching the app's protocol and port. This is
+synthetic receive-status data and does not establish compatibility with a real pilot.
+Arrival circle entry, passing a waypoint, navigation termination and permission to
+turn are distinct; received arrival does not trigger a turn dialog or advance a route.
+
+
+## Pilot panel and simulation
+
+Tap the ship’s wheel in the instrument toolbar to open the Pilot panel. The normal
+pull-out blocks the page behind it; tap outside, use Android Back or Close to dismiss.
+Tap the push pin to keep the panel over the right-hand boxes without resizing the
+page. An upright yellow pin means pinned; a tilted grey pin means unpinned. While
+pinned, the uncovered page remains interactive and can be swiped to another page;
+the panel stays in place. Unpin restores the modal pull-out. Close clears the pin.
+Panel visibility and pinning are session-only and start closed after an app restart.
+
+The optional **Simulate pilot controls** switch starts a local test session. Unlock,
+select Auto, then test Wind/Track and port/starboard increments. Confirmed state
+changes only after the simulated reply. Simulation settings move into the collapsed
+**Simulation scenarios** section while active; expand it to switch simulation off,
+change reply behavior, test connection loss or inject a turn request in Track mode.
+Turn dialogs remain modal even when the panel is pinned. These controls send no
+hardware commands and do not modify received instrument readings.

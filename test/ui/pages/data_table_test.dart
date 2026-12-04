@@ -5,6 +5,7 @@
 import 'dart:io';
 import 'package:nmea_dashboard/state/device_services.dart';
 import 'package:nmea_dashboard/state/log_set.dart';
+import 'package:nmea_dashboard/state/pilot_simulation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -30,6 +31,7 @@ import 'package:nmea_dashboard/ui/forms/edit_cell.dart';
 import 'package:nmea_dashboard/ui/cells/text_cell.dart';
 import 'package:nmea_dashboard/ui/instruments/speed_depth.dart';
 import 'package:nmea_dashboard/ui/instruments/wind.dart';
+import 'package:nmea_dashboard/ui/instruments/pilot_panel.dart';
 import 'package:nmea_dashboard/ui/theme.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -137,7 +139,13 @@ void main() {
               ),
             ),
           ],
-          child: const MaterialApp(home: DataTablePage()),
+          child: MaterialApp(
+            home: PilotPanelHost(
+              panel: dataSet.pilotPanel,
+              simulation: dataSet.pilotSimulation,
+              child: const DataTablePage(),
+            ),
+          ),
         ),
       );
       // Build, then let the post-frame callback open the dialog and its entrance
@@ -147,6 +155,92 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
     }
+
+    testWidgets('Pilot panel shares simulation and never replaces received data', (tester) async {
+      await setUpWith(tester, {});
+      pageSpec = DataPageSpec('Pilot', [], layout: 'pilot');
+      final live = dataSet.find(Source.network, Property.pilotSteeringMode.name)!;
+      await tester.runAsync(() async {
+        live.updateValue(
+          BoundValue<SingleValue<String>>(
+            Source.network,
+            Property.pilotSteeringMode,
+            const SingleValue('Heading control'),
+          ),
+        );
+      });
+      await pumpPage(tester);
+      await tester.tap(find.byTooltip('Pilot panel'));
+      await tester.pumpAndSettle();
+      final simulation = dataSet.pilotSimulation;
+      simulation.start();
+      simulation.unlock();
+      simulation.setAutoConfirm(false);
+      simulation.requestMode(SimulatedPilotMode.auto);
+      simulation.confirm(simulation.pending!.id);
+      await tester.pump();
+      expect((live.value as SingleValue<String>).data, 'Heading control');
+      await tester.tap(find.byTooltip('Close Pilot panel'));
+      await tester.pumpAndSettle();
+      expect(simulation.mode, SimulatedPilotMode.auto);
+      expect(find.text('Status • simulated pilot'), findsOneWidget);
+      simulation.stop();
+      await tester.pump();
+      expect(find.text('Heading control'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      live.invalidateValue();
+      dataSet.dispose();
+    });
+
+    testWidgets('Pilot page displays received status and clears unavailable target', (
+      tester,
+    ) async {
+      await setUpWith(tester, {});
+      pageSpec = DataPageSpec('Pilot', [], layout: 'pilot');
+      void text(Property property, String value) {
+        dataSet
+            .find(Source.network, property.name)!
+            .updateValue(
+              BoundValue<SingleValue<String>>(Source.network, property, SingleValue(value)),
+            );
+      }
+
+      text(Property.pilotSteeringMode, 'Track control');
+      text(Property.pilotHeadingReference, 'M');
+      dataSet
+          .find(Source.network, Property.pilotHeadingToSteer.name)!
+          .updateValue(boundSingleValue(180.0, Property.pilotHeadingToSteer));
+      await pumpPage(tester);
+      expect(find.text('Track control'), findsOneWidget);
+      expect(find.text('180°'), findsOneWidget);
+      expect(find.text('°M'), findsOneWidget);
+      expect(find.text('Status only • No steering commands'), findsOneWidget);
+      expect(find.text('Accept'), findsNothing);
+      text(Property.pilotHeadingReference, '');
+      text(Property.pilotSteeringMode, '');
+      await tester.pump();
+      expect(find.text('180°'), findsNothing);
+      expect(find.text('Track control'), findsNothing);
+      text(Property.waypointArrival, 'Yes');
+      await tester.pump();
+      expect(find.text('Arrival circle: Yes'), findsOneWidget);
+      text(Property.navigationTerminated, 'Yes');
+      await tester.pump();
+      expect(find.text('Arrival circle: --'), findsOneWidget);
+      expect(find.text('Navigation ended: Yes'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      for (final property in [
+        Property.pilotSteeringMode,
+        Property.pilotHeadingReference,
+        Property.pilotHeadingToSteer,
+        Property.waypointArrival,
+        Property.navigationTerminated,
+      ]) {
+        dataSet.find(Source.network, property.name)!.invalidateValue();
+      }
+      dataSet.dispose();
+    });
 
     testWidgets('Debug Log starts/stops capture and shows recording on the instrument page', (
       tester,
@@ -1059,7 +1153,13 @@ void main() {
             ChangeNotifierProvider<AlarmSettings>.value(value: alarmSettings),
             Provider<AlarmManager>.value(value: AlarmManager()),
           ],
-          child: const MaterialApp(home: DataTablePage()),
+          child: MaterialApp(
+            home: PilotPanelHost(
+              panel: dataSet.pilotPanel,
+              simulation: dataSet.pilotSimulation,
+              child: const DataTablePage(),
+            ),
+          ),
         ),
       );
       await tester.pump();

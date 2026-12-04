@@ -86,6 +86,45 @@ enum Property {
   // no sources provide this mag heading property.
   headingMag('Mag Heading', 'Mag Hdg', Dimension.bearing, sources: {}),
   localTime('Local datetime', 'Local', Dimension.time, sources: {Source.local}),
+  pilotSteeringMode(
+    'Pilot steering mode',
+    'Steering mode',
+    Dimension.text,
+    group: Group.navigation,
+  ),
+  // Keep the received angular value/reference together; this is not normalized to true.
+  pilotHeadingToSteer(
+    'Pilot heading to steer',
+    'Target heading',
+    Dimension.angle,
+    group: Group.navigation,
+  ),
+  pilotHeadingReference(
+    'Pilot heading reference',
+    'Target reference',
+    Dimension.text,
+    group: Group.navigation,
+  ),
+  pilotOverride('Pilot override', 'Override', Dimension.text, group: Group.navigation),
+  waypointArrival(
+    'Waypoint arrival circle entered',
+    'Arrival circle',
+    Dimension.text,
+    group: Group.navigation,
+  ),
+  waypointPassed(
+    'Waypoint perpendicular crossed',
+    'Waypoint passed',
+    Dimension.text,
+    group: Group.navigation,
+  ),
+  navigationTerminated(
+    'Navigation terminated',
+    'Navigation ended',
+    Dimension.text,
+    group: Group.navigation,
+  ),
+  waypointId('Destination waypoint ID', 'Wpt ID', Dimension.text, group: Group.navigation),
   pitch('Pitch angle', 'Pitch', Dimension.angle),
   pressure('Air pressure', 'Pressure', Dimension.pressure, group: Group.environment),
   rateOfTurn('Rate of turn', 'ROT', Dimension.angularRate),

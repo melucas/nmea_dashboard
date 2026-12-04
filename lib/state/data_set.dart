@@ -16,6 +16,8 @@ import 'package:nmea_dashboard/state/data_element_history.dart';
 import 'package:nmea_dashboard/state/local.dart';
 import 'package:nmea_dashboard/state/network.dart';
 import 'package:nmea_dashboard/state/nmea_capture.dart';
+import 'package:nmea_dashboard/state/pilot_simulation.dart';
+import 'package:nmea_dashboard/state/pilot_panel.dart';
 import 'package:nmea_dashboard/state/route_navigation.dart';
 import 'package:nmea_dashboard/state/settings/alarm.dart';
 import 'package:nmea_dashboard/state/settings/derived_data.dart';
@@ -52,6 +54,8 @@ class DataSet with ChangeNotifier {
   StreamSubscription? _networkSubscription;
   late final RouteNavigation routeNavigation;
   final NmeaCapture capture = NmeaCapture();
+  final PilotSimulation pilotSimulation = PilotSimulation();
+  final PilotPanelState pilotPanel = PilotPanelState();
 
   /// A chain used to ensure network restarts never overlap.
   Future<void> _networkRestartFuture = Future.value();
@@ -393,6 +397,8 @@ class DataSet with ChangeNotifier {
     }
     routeNavigation.dispose();
     capture.dispose();
+    pilotSimulation.dispose();
+    pilotPanel.dispose();
     super.dispose();
   }
 }

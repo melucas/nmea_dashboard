@@ -143,7 +143,7 @@ class PageSettings with ChangeNotifier {
           throw const FormatException('Invalid page definition');
         }
         final page = DataPageSpec.fromJson(entry);
-        if (!['grid', 'wind', 'multiWind', 'windReadouts'].contains(page.layout) ||
+        if (!['grid', 'wind', 'multiWind', 'windReadouts', 'pilot'].contains(page.layout) ||
             (page.layout == 'grid' && page.cells.isEmpty) ||
             page.cells.length > 64 ||
             (page.windCells?.length ?? 0) > 32 ||

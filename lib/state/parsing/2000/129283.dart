@@ -12,6 +12,13 @@ class Parser129283 extends PacketParser {
   List<BoundValue> parse(ByteData payload) {
     _validatePayloadLength(payload, 8);
     final xte = _scaleIfNotNull(_readInt32(payload, 2), 0.01);
-    return xte == null ? [] : [boundSingleValue(xte, Property.crossTrackError)];
+    return [
+      if (xte != null) boundSingleValue(xte, Property.crossTrackError),
+      BoundValue<SingleValue<String>>(
+        Source.network,
+        Property.navigationTerminated,
+        SingleValue(_yesNoFlag((payload.getUint8(1) >> 6) & 3)),
+      ),
+    ];
   }
 }

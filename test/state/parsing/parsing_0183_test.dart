@@ -411,6 +411,11 @@ void main() {
         _testMsg('RMB', 'A,0.100,L,0,0,3740.2436,N,12222.6994,W,0.11,148.0,0.0,V,A'),
       ),
       BoundValueListMatches([
+        BoundValue<SingleValue<String>>(
+          Source.network,
+          Property.waypointArrival,
+          const SingleValue('No'),
+        ),
         boundSingleValue(203.71993, Property.waypointRange, tier: 2),
         boundSingleValue(148.0, Property.waypointBearing, tier: 2),
         boundSingleValue(-185.1999, Property.crossTrackError, tier: 2),
@@ -430,6 +435,11 @@ void main() {
       BoundValueListMatches([
         BoundValue<SingleValue<String>>(
           Source.network,
+          Property.waypointArrival,
+          const SingleValue(''),
+        ),
+        BoundValue<SingleValue<String>>(
+          Source.network,
           Property.waypointName,
           const SingleValue(''),
         ),
@@ -446,6 +456,11 @@ void main() {
       expect(
         Nmea0183Parser().parse(_testMsg('RMB', payload)),
         BoundValueListMatches([
+          BoundValue<SingleValue<String>>(
+            Source.network,
+            Property.waypointArrival,
+            const SingleValue(''),
+          ),
           BoundValue<SingleValue<String>>(
             Source.network,
             Property.waypointName,

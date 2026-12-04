@@ -15,6 +15,11 @@ class RmbParser extends SentenceParser {
       return [
         BoundValue<SingleValue<String>>(
           Source.network,
+          Property.waypointArrival,
+          const SingleValue(''),
+        ),
+        BoundValue<SingleValue<String>>(
+          Source.network,
           Property.waypointName,
           const SingleValue(''),
         ),
@@ -36,6 +41,17 @@ class RmbParser extends SentenceParser {
       ret.add(boundSingleValue(xte, Property.crossTrackError, tier: 2));
     }
     return [
+      BoundValue<SingleValue<String>>(
+        Source.network,
+        Property.waypointArrival,
+        SingleValue(
+          fields[12] == 'A'
+              ? 'Yes'
+              : fields[12] == 'V'
+              ? 'No'
+              : '',
+        ),
+      ),
       ...ret.nonNulls,
       BoundValue<SingleValue<String>>(
         Source.network,

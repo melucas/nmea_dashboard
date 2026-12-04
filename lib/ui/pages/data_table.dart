@@ -27,6 +27,8 @@ import 'package:nmea_dashboard/ui/theme.dart';
 import 'package:nmea_dashboard/ui/pages/wind.dart';
 import 'package:nmea_dashboard/ui/pages/wind_readouts.dart';
 import 'package:nmea_dashboard/ui/pages/multi_wind.dart';
+import 'package:nmea_dashboard/ui/pages/pilot.dart';
+import 'package:nmea_dashboard/ui/instruments/pilot_controls.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -132,13 +134,26 @@ class _DataTablePageState extends State<DataTablePage> {
                   )
                 : const SizedBox.shrink(),
           ),
+          AnimatedBuilder(
+            animation: dataSet.pilotSimulation,
+            builder: (context, _) => Builder(
+              builder: (context) => IconButton(
+                tooltip: 'Pilot panel',
+                color: dataSet.pilotSimulation.enabled ? Colors.amber : null,
+                icon: const PilotWheelIcon(),
+                onPressed: dataSet.pilotPanel.open,
+              ),
+            ),
+          ),
           _NotificationsOffButton(),
           _EditPageButton(),
         ],
       ),
       drawer: Drawer(child: _DrawerContent()),
       body: SafeArea(
-        child: pageSpec.layout == 'windReadouts'
+        child: pageSpec.layout == 'pilot'
+            ? const PilotPageContents()
+            : pageSpec.layout == 'windReadouts'
             ? const WindReadoutsPageContents()
             : pageSpec.layout == 'wind'
             ? const WindPageContents()

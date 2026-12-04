@@ -130,7 +130,14 @@ abstract class DataElement<V extends Value, U extends Value> with ChangeNotifier
       _value = newStoredValue;
       // Navigation validity changes must reach overlays immediately, including
       // cancellation inside the normal measurement throttle window.
-      if (property != Property.activeWaypoint &&
+      if (property != Property.pilotSteeringMode &&
+          property != Property.pilotHeadingReference &&
+          property != Property.pilotOverride &&
+          property != Property.waypointArrival &&
+          property != Property.waypointPassed &&
+          property != Property.navigationTerminated &&
+          property != Property.waypointId &&
+          property != Property.activeWaypoint &&
           property != Property.waypointName &&
           property != Property.routeName &&
           property != Property.routeWaypointName &&

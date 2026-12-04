@@ -184,7 +184,10 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
               children: [
                 _buildNameField(),
                 _buildLayoutField(),
-                if (_layout != 'wind' && _layout != 'multiWind' && _layout != 'windReadouts')
+                if (_layout != 'wind' &&
+                    _layout != 'multiWind' &&
+                    _layout != 'windReadouts' &&
+                    _layout != 'pilot')
                   _buildSizeField(),
                 if (_layout == 'multiWind') ..._buildMultiWindFields(),
                 if (_layout == 'windReadouts' && _navigation != null)
@@ -370,11 +373,13 @@ class _EditPageFormState extends StatefulFormState<_EditPageForm> {
         DropdownEntry(value: 'grid', text: 'Grid'),
         DropdownEntry(value: 'wind', text: 'Wind'),
         DropdownEntry(value: 'windReadouts', text: 'Wind + side readouts'),
+        DropdownEntry(value: 'pilot', text: 'Pilot status'),
         DropdownEntry(value: 'multiWind', text: 'Speed/depth + Wind'),
         if (_layout != 'grid' &&
             _layout != 'wind' &&
             _layout != 'multiWind' &&
-            _layout != 'windReadouts')
+            _layout != 'windReadouts' &&
+            _layout != 'pilot')
           DropdownEntry(value: _layout, text: _layout),
       ],
       initialValue: _layout,

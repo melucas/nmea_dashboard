@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:nmea_dashboard/state/common.dart';
+import 'package:nmea_dashboard/state/values.dart';
 import 'package:nmea_dashboard/state/parsing/2000/common.dart';
 import 'package:nmea_dashboard/state/parsing/common.dart';
 import 'package:nmea_dashboard/state/parsing/validators.dart';
@@ -742,7 +743,14 @@ void main() {
     final message = _testMsg(129283, [0xFF, 0x00, ..._i32(-12345), 0xFF, 0xFF]);
     expect(
       Nmea2000Parser().parse(message),
-      BoundValueListMatches([boundSingleValue(-123.45, Property.crossTrackError)]),
+      BoundValueListMatches([
+        boundSingleValue(-123.45, Property.crossTrackError),
+        BoundValue<SingleValue<String>>(
+          Source.network,
+          Property.navigationTerminated,
+          const SingleValue('No'),
+        ),
+      ]),
     );
   });
 
@@ -762,6 +770,17 @@ void main() {
     expect(
       Nmea2000Parser().parse(message),
       BoundValueListMatches([
+        BoundValue<SingleValue<String>>(
+          Source.network,
+          Property.waypointArrival,
+          const SingleValue('No'),
+        ),
+        BoundValue<SingleValue<String>>(
+          Source.network,
+          Property.waypointPassed,
+          const SingleValue('No'),
+        ),
+        BoundValue<SingleValue<String>>(Source.network, Property.waypointId, const SingleValue('')),
         boundSingleValue(1234.56, Property.waypointRange),
         boundSingleValue(45.0001, Property.waypointBearing),
         boundSingleValue(1, Property.activeWaypoint),
@@ -785,6 +804,17 @@ void main() {
     expect(
       Nmea2000Parser().parse(message),
       BoundValueListMatches([
+        BoundValue<SingleValue<String>>(
+          Source.network,
+          Property.waypointArrival,
+          const SingleValue('No'),
+        ),
+        BoundValue<SingleValue<String>>(
+          Source.network,
+          Property.waypointPassed,
+          const SingleValue('No'),
+        ),
+        BoundValue<SingleValue<String>>(Source.network, Property.waypointId, const SingleValue('')),
         boundSingleValue(1234.56, Property.waypointRange),
         boundSingleValue(0, Property.activeWaypoint),
       ]),

@@ -10,6 +10,7 @@ import 'package:nmea_dashboard/state/parsing/validators.dart';
 import 'package:nmea_dashboard/state/values.dart';
 
 part '126992.dart';
+part '127237.dart';
 part '127245.dart';
 part '127250.dart';
 part '127251.dart';
@@ -77,6 +78,7 @@ class ForkValidator extends MessageValidator<ByteData, int> {
 class Nmea2000Parser extends MessageParser<ByteData, int> {
   static final List<PacketParser> _allParsers = [
     Parser126992(),
+    Parser127237(),
     Parser127245(),
     Parser127250(),
     Parser127251(),
@@ -281,3 +283,10 @@ int? _multiplyIfNotNull(int? value, int factor) {
   }
   return value * factor;
 }
+
+/// NMEA two-bit flags preserve unavailable/reserved values as unknown text.
+String _yesNoFlag(int value) => switch (value) {
+  0 => 'No',
+  1 => 'Yes',
+  _ => '',
+};

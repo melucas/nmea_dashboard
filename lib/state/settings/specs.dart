@@ -131,7 +131,7 @@ class DataPageSpec extends ChangeNotifier {
   @JsonKey(defaultValue: false, includeIfNull: false, toJson: _startupToJson)
   bool startup;
 
-  /// The page layout: grid, wind, or multiWind.
+  /// The page layout: grid, wind, multiWind, windReadouts, or pilot.
   @JsonKey(defaultValue: 'grid')
   final String layout;
 

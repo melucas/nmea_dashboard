@@ -5,6 +5,17 @@ import 'package:nmea_dashboard/state/settings/page_templates.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('Pilot template round trips through JSON without replacing existing pages', () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = PageSettings(await SharedPreferences.getInstance(), '[]');
+    settings.replacePages([PageTemplate.sailing.createPage(), PageTemplate.pilot.createPage()]);
+    final decoded = PageSettings.parseFile(settings.exportFile());
+    expect(decoded.last.layout, 'pilot');
+    expect(decoded.first.layout, 'windReadouts');
+    settings.importPages(decoded, replace: false);
+    expect(settings.dataPageSpecs.length, 4);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
   late SharedPreferences prefs;
   late PageSettings settings;

@@ -31,6 +31,13 @@ void main() {
 
   test('should report expected protocol support for network properties', () {
     const only2000 = {
+      Property.pilotSteeringMode,
+      Property.pilotHeadingToSteer,
+      Property.pilotHeadingReference,
+      Property.pilotOverride,
+      Property.waypointPassed,
+      Property.navigationTerminated,
+      Property.waypointId,
       Property.anchorRode,
       Property.battery1Current,
       Property.battery2Current,
