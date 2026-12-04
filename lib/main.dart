@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:nmea_dashboard/ui/instruments/pilot_controls.dart';
 import 'package:nmea_dashboard/ui/instruments/pilot_panel.dart';
+import 'package:nmea_dashboard/ui/instrument_page_view.dart';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:nmea_dashboard/state/alarms.dart';
@@ -237,7 +238,7 @@ class _HomePage extends StatelessWidget {
         actions: {SelectPageIntent: SelectPageAction(controller)},
         child: Focus(
           autofocus: true,
-          child: PageView(
+          child: InstrumentPageView(
             controller: controller,
             children: dataSettings.visiblePageSpecs.map((pageSpec) {
               return ChangeNotifierProvider<DataPageSpec>.value(

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nmea_dashboard/state/pilot_panel.dart';
 import 'package:nmea_dashboard/state/pilot_simulation.dart';
 import 'package:nmea_dashboard/ui/instruments/pilot_panel.dart';
+import 'package:nmea_dashboard/ui/instrument_page_view.dart';
 
 void main() {
   testWidgets('pin keeps the overlay stationary while uncovered pages remain interactive', (
@@ -24,7 +25,7 @@ void main() {
         home: PilotPanelHost(
           panel: panel,
           simulation: simulation,
-          child: PageView(
+          child: InstrumentPageView(
             controller: pages,
             children: [
               for (final name in ['First page', 'Second page'])
