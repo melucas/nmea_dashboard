@@ -52,23 +52,39 @@ choosing a hidden page also shows it. The choice survives restarts and reorderin
 Editing a page retains these options. Hidden pages remain available for editing
 and export. Instrument titles show the current visible page number and count.
 
-# JSON files for another tablet
+# Configuration files for another tablet
 
-Open **Page files** (folder icon) and choose **Export pages to JSON**. Android's
-save picker lets you choose Downloads or another document location. Transfer
-the JSON file to the other tablet, choose **Import pages from JSON**, and review
-the page names before choosing **Add pages** or **Replace all pages**. Cancel
-leaves the current setup unchanged. Replacement requires that explicit choice.
-Files are human-readable, versioned, limited to 2 MB and 100 pages, and fully
-validated before application. Unsupported file versions leave existing pages intact.
-Existing clipboard JSON and unwrapped page arrays can also be imported.
+In **User Interface** settings, open **Configuration files** (folder icon). Choose **Export
+configuration**, select the sections to include and tap Export. Android's save
+picker lets you save NMEA_Dashboard_Configuration.json in Downloads or another
+document location. Select all to copy the complete supported setup.
 
-The file includes page order, visibility/startup, data selections, custom labels,
-formats/units, stacked readings, wind damping/centre and navigation options.
-Adding pages preserves the existing startup choice. Network settings, fonts,
-theme, alarm definitions and user-defined derived-data definitions are separate;
-configure those on each tablet where needed. Imports create fresh local page/cell
-identities. Existing pages are never changed just because bundled templates change.
+Transfer the file to the second tablet and choose **Import configuration**. Select
+which sections to apply, choose Add pages or Replace all pages if importing pages,
+and tap Continue. Review the summary, then tap Import. Cancel at either step leaves
+the current setup unchanged. Unselected sections keep their existing values.
+
+Available sections are Pages; User interface (theme, night mode, fonts, preferred
+units, screen awake and Android bars); Network (connection, protocol, port, data
+expiry and default variation); Alarms (definitions, notifications and silence time);
+and Calculated values (custom derived-value definitions). Importing Network
+restarts the data connection. Wi-Fi network access itself is configured in Android.
+
+Files are human-readable, versioned JSON, limited to 2 MB and 100 resulting pages.
+Existing page-export files, clipboard page JSON and unwrapped page arrays are
+accepted as pages-only imports. The copy/paste icons retain their page-only scope.
+Page order, visibility/startup, labels, units, stacked readings, wind settings and
+navigation options are preserved. Added pages retain the current startup choice.
+Imported specifications receive independent local identities.
+
+Selected non-page sections replace their current settings/definitions. If a page
+or alarm needs a calculated value, include its definition or retain an equivalent
+one on the receiving tablet. The import checks dependencies before applying changes.
+Invalid files and unsupported versions leave the configuration intact.
+
+Recordings, measurement history, diagnostic logs, first-run/version bookkeeping,
+current page selection, Pilot simulation and panel pin/lock session state are not
+copied. Each tablet operates independently; this is not automatic synchronization.
 
 
 # Pilot status page

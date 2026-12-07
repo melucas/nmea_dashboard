@@ -34,3 +34,22 @@ The app remains escapable; this is not kiosk locking.
 Samsung's separate row of app icons is a taskbar. Its visibility can depend on
 Samsung/Android settings and is not guaranteed by the navigation-bar switch.
 The current native implementation is Android-specific; verify behavior on your tablet.
+
+
+# Export and import configuration
+
+Open **Configuration files** (folder icon at the top right) to choose **Export
+configuration** or **Import configuration**. Select all sections to mirror the
+supported setup to another tablet, or choose only the sections you need. Available
+sections are Pages, User interface, Network, Alarms and Calculated values.
+
+Export uses saved settings; save any pending edits before exporting. Import previews
+the selected sections and asks for confirmation before applying them. Imported UI
+values refresh this form. Other selected sections replace their current settings;
+for Pages, choose Add pages or Replace all pages. Unselected settings stay unchanged.
+Existing page-export files remain supported as Pages-only imports. Page clipboard
+copy/paste remains in Edit pages.
+
+Save the JSON file in Downloads or another document location, transfer it to the
+second tablet, then use Import configuration there. Each tablet remains independent.
+Recordings, measurement history and temporary Pilot state are not copied.

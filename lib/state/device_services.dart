@@ -21,6 +21,9 @@ class DeviceServices {
 
   static Future<String?> openPages() => channel.invokeMethod<String>('openPages');
 
+  // Reuse the bounded Android JSON document picker for both configuration and legacy pages.
+  static Future<String?> openConfiguration() => openPages();
+
   static Future<bool> saveText(String name, String text) async =>
       await channel.invokeMethod<bool>('saveDocument', {
         'name': name,

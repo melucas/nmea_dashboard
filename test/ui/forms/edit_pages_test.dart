@@ -3,8 +3,6 @@
 // of the MIT license. See the LICENCE.md file for details.
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:nmea_dashboard/state/device_services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nmea_dashboard/state/alarms.dart';
 import 'package:nmea_dashboard/state/data_element_history.dart';
@@ -57,51 +55,13 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('file import previews, cancels and adds without replacing existing pages', (
+    testWidgets('configuration files moved out of page editing; clipboard sharing remains', (
       tester,
     ) async {
-      pageSettings.setPage(DataPageSpec('Existing', [], layout: 'wind'));
-      final calls = <MethodCall>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(DeviceServices.channel, (
-        call,
-      ) async {
-        calls.add(call);
-        if (call.method == 'openPages') {
-          return '{"format":"nmea-dashboard-pages","version":1,"pages":[{"name":"Imported","layout":"wind","cells":[]}]}';
-        }
-        return true;
-      });
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          DeviceServices.channel,
-          null,
-        ),
-      );
       await pumpPage(tester);
-      Future<void> openImport() async {
-        await tester.tap(find.byTooltip('Page files'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Import pages from JSON'));
-        await tester.pumpAndSettle();
-      }
-
-      await openImport();
-      expect(find.text('Import 1 pages?'), findsOneWidget);
-      expect(pageSettings.dataPageSpecs.length, 1);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(pageSettings.dataPageSpecs.single.name, 'Existing');
-      await openImport();
-      await tester.tap(find.text('Add pages'));
-      await tester.pumpAndSettle();
-      expect(pageSettings.dataPageSpecs.map((page) => page.name), ['Existing', 'Imported']);
-      await tester.tap(find.byTooltip('Page files'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Export pages to JSON'));
-      await tester.pumpAndSettle();
-      final saved = calls.last.arguments as Map;
-      expect(saved['name'], 'NMEA_Dashboard_Pages.json');
-      expect(PageSettings.parseFile(saved['text']).length, 2);
+      expect(find.byTooltip('Configuration files'), findsNothing);
+      expect(find.byIcon(Icons.copy_all_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.content_paste_outlined), findsOneWidget);
     });
 
     testWidgets('adds an editable template and cancel leaves pages unchanged', (tester) async {

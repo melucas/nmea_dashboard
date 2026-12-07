@@ -74,6 +74,7 @@ class NmeaDashboardApp extends StatelessWidget {
           final alarmManager = AlarmManager();
           return MultiProvider(
             providers: [
+              ChangeNotifierProvider<Settings>.value(value: settings),
               ChangeNotifierProvider<LogSet>(create: (_) => _logSet),
               ChangeNotifierProvider<NetworkSettings>(create: (_) => settings.network),
               ChangeNotifierProvider<AlarmSettings>(create: (_) => settings.alarm),

@@ -3,7 +3,6 @@
 // of the MIT license. See the LICENCE.md file for details.
 
 import 'package:flutter/material.dart';
-import 'package:nmea_dashboard/state/device_services.dart';
 import 'package:nmea_dashboard/state/settings/clipboard.dart';
 import 'package:nmea_dashboard/state/settings/page.dart';
 import 'package:nmea_dashboard/state/settings/page_templates.dart';
@@ -36,93 +35,11 @@ class EditPagesPage extends StatelessFormPage {
                 'Do you want to replace all pages and contents '
                 'with the clipboard data? This action cannot be undone.',
           ),
-          _PageFilesButton(),
           _ResetButton(),
           const HelpButton('edit_pages.md'),
         ],
         content: _EditPagesContent(),
       );
-}
-
-class _PageFilesButton extends StatefulWidget {
-  @override
-  State<_PageFilesButton> createState() => _PageFilesButtonState();
-}
-
-class _PageFilesButtonState extends State<_PageFilesButton> {
-  bool _busy = false;
-  Future<void> _run(bool exporting) async {
-    setState(() {
-      _busy = true;
-    });
-    final settings = context.read<PageSettings>();
-    try {
-      if (exporting) {
-        final saved = await DeviceServices.saveText(
-          'NMEA_Dashboard_Pages.json',
-          settings.exportFile(),
-        );
-        if (saved && mounted) {
-          showSnackBar(ScaffoldMessenger.of(context), 'Page file exported');
-        }
-      } else {
-        final text = await DeviceServices.openPages();
-        if (text == null || !mounted) {
-          return;
-        }
-        final pages = PageSettings.parseFile(text);
-        final replace = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text('Import ${pages.length} pages?'),
-            content: SingleChildScrollView(
-              child: Text(
-                '${pages.map((p) => p.name).join('\n')}\n\n'
-                'Pages, labels, units and page options only. Network, fonts, alarms and derived definitions are not included.',
-              ),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Add pages'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Replace all pages'),
-              ),
-            ],
-          ),
-        );
-        if (replace != null && mounted) {
-          settings.importPages(pages, replace: replace);
-          showSnackBar(ScaffoldMessenger.of(context), 'Imported ${pages.length} pages');
-        }
-      }
-    } catch (error) {
-      if (mounted) {
-        showSnackBar(ScaffoldMessenger.of(context), 'File operation failed: $error');
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => PopupMenuButton<bool>(
-    tooltip: 'Page files',
-    enabled: !_busy,
-    icon: const Icon(Icons.folder_open_outlined),
-    onSelected: _run,
-    itemBuilder: (_) => [
-      const PopupMenuItem(value: true, child: Text('Export pages to JSON')),
-      const PopupMenuItem(value: false, child: Text('Import pages from JSON')),
-    ],
-  );
 }
 
 class _ResetButton extends StatelessWidget {

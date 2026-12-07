@@ -6,6 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nmea_dashboard/state/settings/ui.dart';
+import 'package:nmea_dashboard/state/settings/common.dart';
+import 'package:nmea_dashboard/state/settings/configuration_file.dart';
+import 'package:nmea_dashboard/state/device_services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:provider/provider.dart';
 import 'package:nmea_dashboard/ui/forms/ui_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,6 +29,7 @@ void main() {
 
   group('UiSettingsPage', () {
     late UiSettings settings;
+    late Settings appSettings;
 
     Future<void> pumpForm(
       WidgetTester tester, {
@@ -43,15 +49,57 @@ void main() {
       addTearDown(() => FlutterError.onError = originalOnError);
 
       SharedPreferences.setMockInitialValues(initialPrefs);
-      settings = UiSettings(await SharedPreferences.getInstance());
+      appSettings = Settings(
+        await SharedPreferences.getInstance(),
+        '[{"name":"Wind","layout":"wind","cells":[]}]',
+        PackageInfo(appName: 'Test', packageName: 'test', version: '1', buildNumber: '1'),
+      );
+      settings = appSettings.ui;
       await tester.pumpWidget(
-        MaterialApp(
-          navigatorObservers: [?observer],
-          home: UiSettingsPage(settings: settings),
+        ChangeNotifierProvider<Settings>.value(
+          value: appSettings,
+          child: MaterialApp(
+            navigatorObservers: [?observer],
+            home: UiSettingsPage(settings: settings),
+          ),
         ),
       );
       await tester.pump();
     }
+
+    testWidgets('configuration import refreshes the open UI form before Save', (tester) async {
+      await pumpForm(tester);
+      settings.setFonts(valueFont: 'Orbitron');
+      final file = ConfigurationFile.capture(appSettings, {
+        ConfigurationSection.userInterface,
+      }).toText();
+      settings.setFonts(valueFont: 'Lexend');
+      await tester.pumpAndSettle();
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        DeviceServices.channel,
+        (call) async => file,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          DeviceServices.channel,
+          null,
+        ),
+      );
+      await tester.tap(find.byTooltip('Configuration files'));
+      await tester.pumpAndSettle();
+      expect(find.text('Export configuration'), findsOneWidget);
+      await tester.tap(find.text('Import configuration'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Import'));
+      await tester.pumpAndSettle();
+      expect(settings.valueFont, 'Orbitron');
+      expect(find.text('Orbitron'), findsOneWidget);
+      await tester.tap(find.text('SAVE'));
+      await tester.pumpAndSettle();
+      expect(settings.valueFont, 'Orbitron');
+    });
 
     testWidgets('system bars save independently; leaving without Save preserves settings', (
       tester,

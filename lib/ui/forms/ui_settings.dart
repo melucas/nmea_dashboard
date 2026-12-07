@@ -6,14 +6,29 @@ import 'package:flutter/material.dart';
 
 import 'package:nmea_dashboard/state/settings/ui.dart';
 import 'package:nmea_dashboard/ui/forms/abstract.dart';
+import 'package:nmea_dashboard/ui/forms/configuration_files.dart';
 
 /// A form that lets the user edit user interface settings.
 class UiSettingsPage extends StatefulFormPage {
   UiSettingsPage({required UiSettings settings, super.key})
     : super(
         title: 'User interface settings',
-        actions: [const HelpButton('ui_settings.md')],
-        child: _UiSettingsForm(settings),
+        actions: [const ConfigurationFilesButton(), const HelpButton('ui_settings.md')],
+        child: ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) => _UiSettingsForm(
+            settings,
+            key: ValueKey((
+              settings.valueFont,
+              settings.headingFont,
+              settings.maxHeading,
+              settings.darkTheme,
+              settings.keepScreenAwake,
+              settings.showStatusBar,
+              settings.showNavigationBar,
+            )),
+          ),
+        ),
       );
 }
 
@@ -23,7 +38,7 @@ class _UiSettingsForm extends StatefulWidget {
   // a build context when initializing state.
   final UiSettings _settings;
 
-  const _UiSettingsForm(this._settings);
+  const _UiSettingsForm(this._settings, {super.key});
 
   @override
   State<_UiSettingsForm> createState() => _UiSettingsFormState();

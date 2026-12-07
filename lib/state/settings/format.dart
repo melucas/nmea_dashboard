@@ -99,6 +99,20 @@ class FormatPreferences with ChangeNotifier {
     return formatters.entries.reduce((a, b) => a.value > b.value ? a : b).key;
   }
 
+  /// Configuration sharing retains preferred units without copying measurement history.
+  Map<String, dynamic> exportUsage() => {
+    for (final entry in _dimensionMap.entries) entry.key: Map<String, int>.of(entry.value),
+  };
+
+  /// Called only after configuration-file validation has checked dimensions and formats.
+  void importUsage(Map<String, dynamic> usage) {
+    for (final entry in usage.entries) {
+      _dimensionMap[entry.key]!.addAll(Map<String, int>.from(entry.value));
+    }
+    _save();
+    notifyListeners();
+  }
+
   /// Saves the configuration of usage data into shared prefs.
   void _save() {
     _prefs.setString(_prefKey, json.encode(_dimensionMap));

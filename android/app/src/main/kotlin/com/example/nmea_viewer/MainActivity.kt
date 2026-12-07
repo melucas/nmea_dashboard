@@ -161,7 +161,7 @@ class MainActivity : FlutterActivity() {
                         val buffer = ByteArray(8192)
                         var count = input.read(buffer)
                         while (count >= 0) {
-                            require(bytes.size() + count <= 2 * 1024 * 1024) { "Page file exceeds 2 MB" }
+                            require(bytes.size() + count <= 2 * 1024 * 1024) { "Configuration file exceeds 2 MB" }
                             bytes.write(buffer, 0, count)
                             count = input.read(buffer)
                         }
